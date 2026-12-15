@@ -1,0 +1,13 @@
+# Configuração de deploy no Netlify (app React + Vite)
+[build]
+  command = "pnpm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# SPA: qualquer rota (/login, /terrenos...) devolve o index.html
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
