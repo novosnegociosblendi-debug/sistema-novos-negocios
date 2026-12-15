@@ -28,8 +28,10 @@ if (!pasta) {
   process.exit(1)
 }
 const arquivoDb = [join(pasta, 'data.db'), join(pasta, 'pb_data', 'data.db')].find(existsSync)
-if (!arquivoDb) {
-  console.error(`data.db não encontrado em ${pasta}`)
+const pastaJson = join(pasta, 'colecoes')
+const formatoJson = !arquivoDb && existsSync(pastaJson)
+if (!arquivoDb && !formatoJson) {
+  console.error(`Nem data.db nem colecoes/*.json encontrados em ${pasta}`)
   process.exit(1)
 }
 const pastaStorage = [join(pasta, 'storage'), join(pasta, 'pb_data', 'storage')].find(existsSync)
@@ -64,9 +66,21 @@ const MIME = {
   '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', '.zip': 'application/zip',
 }
 
-const db = new DatabaseSync(arquivoDb, { readOnly: true })
-const colecoesPb = db.prepare('select id, name from _collections').all()
-const idDaColecao = Object.fromEntries(colecoesPb.map((c) => [c.name, c.id]))
+// Fonte de dados: SQLite (backup do PocketBase) ou JSON (exportação pela API)
+const db = arquivoDb ? new DatabaseSync(arquivoDb, { readOnly: true }) : null
+const colecoesPb = db ? db.prepare('select id, name from _collections').all() : []
+const idDaColecao = db
+  ? Object.fromEntries(colecoesPb.map((c) => [c.name, c.id]))
+  : Object.fromEntries(readdirSync(pastaJson).filter((f) => f.endsWith('.json')).map((f) => [f.slice(0, -5), f.slice(0, -5)]))
+
+function lerColecao(nome) {
+  if (db) {
+    const existe = db.prepare("select 1 from sqlite_master where type='table' and name=?").get(nome)
+    return existe ? db.prepare(`select * from "${nome}"`).all() : null
+  }
+  const arq = join(pastaJson, `${nome}.json`)
+  return existsSync(arq) ? JSON.parse(readFileSync(arq, 'utf8')) : null
+}
 
 const lerJson = (v, padrao) => {
   if (v === null || v === undefined || v === '') return padrao
@@ -80,7 +94,7 @@ const lerJson = (v, padrao) => {
 
 function converter(colecao, linha, mapaUsuarios) {
   const campos = schema.find((c) => c.name === colecao)?.fields || []
-  const out = { id: linha.id }
+  const out = { id: linha.id } // collectionId, collectionName, expand etc. ficam de fora
   for (const nome of ['created', 'updated']) if (linha[nome]) out[nome] = linha[nome]
   for (const f of campos) {
     if (!(f.name in linha) || ['created', 'updated'].includes(f.name)) continue
@@ -115,8 +129,10 @@ function converter(colecao, linha, mapaUsuarios) {
   return out
 }
 
+const semSenha = []
+
 async function importarUsuarios() {
-  const usuarios = db.prepare('select * from users').all()
+  const usuarios = lerColecao('users') || []
   console.log(`users: ${usuarios.length}`)
   const mapa = new Map()
   if (simular) {
@@ -130,9 +146,15 @@ async function importarUsuarios() {
     if (!email) continue
     let id = porEmail.get(email)
     if (!id) {
+      // backup SQLite traz o hash bcrypt (senha continua a mesma); exportação JSON não traz senha:
+      // cria com senha aleatória e o administrador define uma nova na tela Usuários
+      const credencial = u.password
+        ? { password_hash: u.password }
+        : { password: crypto.randomUUID() + 'Aa1!' }
+      if (!u.password) semSenha.push(email)
       const { data, error } = await sb.auth.admin.createUser({
         email,
-        password_hash: u.password, // bcrypt do PocketBase: a senha continua a mesma
+        ...credencial,
         email_confirm: true,
         user_metadata: { name: u.name || '', pb_id: u.id },
       })
@@ -152,13 +174,13 @@ async function importarUsuarios() {
     if (error) console.warn(`  ! perfil ${email}: ${error.message}`)
   }
   console.log(`  ✓ ${mapa.size} usuários com acesso`)
+  if (semSenha.length) console.log(`  ! defina uma senha nova (tela Usuários) para: ${semSenha.join(', ')}`)
   return mapa
 }
 
 async function importarColecao(colecao, mapaUsuarios) {
-  const existe = db.prepare("select 1 from sqlite_master where type='table' and name=?").get(colecao)
-  if (!existe) return console.log(`${colecao}: (não existe no backup)`)
-  const linhas = db.prepare(`select * from "${colecao}"`).all()
+  const linhas = lerColecao(colecao)
+  if (!linhas) return console.log(`${colecao}: (não existe no backup)`)
   console.log(`${colecao}: ${linhas.length}`)
   if (simular && linhas.length) console.log('  exemplo:', JSON.stringify(converter(colecao, linhas[0], mapaUsuarios)))
   if (simular || !linhas.length) return
@@ -178,7 +200,9 @@ async function importarColecao(colecao, mapaUsuarios) {
 
 async function importarArquivos() {
   if (!pastaStorage) return console.log('storage/: não encontrado (sem anexos)')
-  const nomesPorId = Object.fromEntries(colecoesPb.map((c) => [c.id, c.name]))
+  const nomesPorId = db
+    ? Object.fromEntries(colecoesPb.map((c) => [c.id, c.name]))
+    : Object.fromEntries(readdirSync(pastaStorage).map((n) => [n, n]))
   let total = 0
   for (const colId of readdirSync(pastaStorage)) {
     const colecao = nomesPorId[colId]
@@ -208,6 +232,7 @@ async function importarArquivos() {
 }
 
 console.log(simular ? '— SIMULAÇÃO (nada será gravado) —' : `— Importando para ${SUPABASE_URL} —`)
+console.log(`formato: ${db ? 'SQLite (data.db)' : 'JSON (colecoes/)'}`)
 console.log(`coleções no backup: ${Object.keys(idDaColecao).filter((n) => !n.startsWith('_')).join(', ')}`)
 const mapaUsuarios = await importarUsuarios()
 for (const c of ORDEM) await importarColecao(c, mapaUsuarios)
