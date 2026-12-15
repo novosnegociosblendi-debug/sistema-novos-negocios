@@ -43,6 +43,25 @@
     scrollbar-width: thin;
     scrollbar-color: #cbd5e1 transparent;
   }
+  /* Barra de rolagem visível para listas de filtro (verde da marca) */
+  .scrollbar-filtro {
+    scrollbar-width: thin;
+    scrollbar-color: #51ae32 #f1f5f1;
+  }
+  .scrollbar-filtro::-webkit-scrollbar {
+    width: 8px;
+  }
+  .scrollbar-filtro::-webkit-scrollbar-track {
+    background: #f1f5f1;
+    border-radius: 999px;
+  }
+  .scrollbar-filtro::-webkit-scrollbar-thumb {
+    background: #51ae32;
+    border-radius: 999px;
+  }
+  .scrollbar-filtro::-webkit-scrollbar-thumb:hover {
+    background: #0a6821;
+  }
   .kanban-grid {
     grid-template-columns: repeat(var(--kanban-cols, 8), minmax(285px, 285px));
   }

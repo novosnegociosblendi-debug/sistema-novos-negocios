@@ -230,7 +230,8 @@ export function FiltroAnoMesMultiplo({
               )}
             </div>
 
-            <ScrollArea className="max-h-56 p-1.5">
+            {/* Rolagem nativa: o ScrollArea com max-h cortava a lista sem mostrar a barra */}
+            <div className="max-h-56 overflow-y-auto overscroll-contain p-1.5 scrollbar-filtro">
               <div className="space-y-0.5">
                 {MESES_OPCOES.map((m) => {
                   const isChecked = selectedMeses.includes(m.value)
@@ -262,7 +263,7 @@ export function FiltroAnoMesMultiplo({
                   )
                 })}
               </div>
-            </ScrollArea>
+            </div>
 
             <div className="p-2 border-t border-slate-100 bg-slate-50/60 flex items-center justify-between text-[11px] text-slate-500">
               <button
