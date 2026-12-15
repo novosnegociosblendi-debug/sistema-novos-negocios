@@ -1,40 +1,20 @@
 import { useMemo, useState } from 'react'
 import {
   Compass,
-  Filter as FunnelIcon,
-  Layers,
   MapPin,
   UserCheck,
-  Calendar,
-  X,
   Eye,
   TrendingDown,
   Sparkles,
-  ChevronDown,
-  Building2,
   Tag,
   AlertOctagon,
-  RefreshCw,
 } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn, formatCurrencyBRL } from '@/lib/utils'
 import type { TerrenoProspeccaoAtiva } from '@/types/prospeccao-ativa'
-import {
-  calcularFunilProgressaoAtiva,
-  DEGRAUS_PROGRESSAO_CONFIG,
-  type DegrauProgressaoAtivaKey,
-} from '@/lib/pipelineRelatorio'
+import { calcularFunilProgressaoAtiva, DEGRAUS_PROGRESSAO_CONFIG } from '@/lib/pipelineRelatorio'
 
 const money = {
   format: (val: number | string | null | undefined) => formatCurrencyBRL(val),
@@ -87,125 +67,9 @@ export interface FunilProspeccaoAtivaProps {
 }
 
 export function FunilProspeccaoAtiva({ terrenos, onSelectTerreno }: FunilProspeccaoAtivaProps) {
-  // Filtros próprios do card
-  const [municipioFiltro, setMunicipioFiltro] = useState<string>('all')
-  const [buscaCorretor, setBuscaCorretor] = useState<string>('')
-  const [mesCadastro, setMesCadastro] = useState<string>('all')
-  const [dataInicio, setDataInicio] = useState<string>('')
-  const [dataFim, setDataFim] = useState<string>('')
-  const [etapasSelecionadas, setEtapasSelecionadas] = useState<string[]>([])
+  // Os terrenos já chegam filtrados pelo filtro único da aba Relatórios (Funil de terrenos)
   const [etapaSelecionadaKey, setEtapaSelecionadaKey] = useState<string | null>(null)
-
-  // Extrair municípios únicos
-  const municipiosDisponiveis = useMemo(() => {
-    const set = new Set<string>()
-    terrenos.forEach((t) => {
-      const m = t.municipio?.trim()
-      if (m) set.add(m)
-    })
-    return Array.from(set).sort((a, b) => a.localeCompare(b, 'pt-BR'))
-  }, [terrenos])
-
-  // Helper para obter todos os parceiros/corretores associados a um terreno
-  const extrairParceirosTerreno = (t: TerrenoProspeccaoAtiva): string[] => {
-    const list: string[] = []
-    if (t.parceiro_1_nome?.trim()) list.push(t.parceiro_1_nome.trim())
-    if (t.parceiro_2_nome?.trim()) list.push(t.parceiro_2_nome.trim())
-    if (t.nome_completo?.trim()) list.push(t.nome_completo.trim())
-    if (t.empresa?.trim()) list.push(t.empresa.trim())
-    return list
-  }
-
-  // Filtragem dos terrenos
-  const terrenosFiltrados = useMemo(() => {
-    return terrenos.filter((t) => {
-      // 1. Município
-      if (municipioFiltro !== 'all') {
-        const m = (t.municipio || '').trim().toLowerCase()
-        const alvo = municipioFiltro.trim().toLowerCase()
-        if (m !== alvo) return false
-      }
-
-      // 2. Corretor / Parceiro (busca digitável)
-      if (buscaCorretor.trim()) {
-        const termo = buscaCorretor.trim().toLowerCase()
-        const parceiros = extrairParceirosTerreno(t).map((p) => p.toLowerCase())
-        const match = parceiros.some((p) => p.includes(termo))
-        if (!match) return false
-      }
-
-      // 3. Data de criação preservada
-      const dataCriacao = t.created ? new Date(t.created) : null
-      if (dataCriacao && !isNaN(dataCriacao.getTime())) {
-        // Mês de cadastro
-        if (mesCadastro !== 'all') {
-          const mesNum = (dataCriacao.getMonth() + 1).toString().padStart(2, '0')
-          if (mesNum !== mesCadastro) return false
-        }
-
-        // Período "cadastrados de... até..."
-        if (dataInicio) {
-          const inicio = new Date(`${dataInicio}T00:00:00`)
-          if (!isNaN(inicio.getTime()) && dataCriacao < inicio) return false
-        }
-
-        if (dataFim) {
-          const fim = new Date(`${dataFim}T23:59:59.999`)
-          if (!isNaN(fim.getTime()) && dataCriacao > fim) return false
-        }
-      }
-
-      // 4. Etapa do funil (multi-select baseado nas novas etapas de progressão ou fase)
-      if (etapasSelecionadas.length > 0) {
-        const matches = etapasSelecionadas.some((etapaKey) => {
-          const config = DEGRAUS_PROGRESSAO_CONFIG.find(
-            (c) => c.key === etapaKey || c.nome === etapaKey,
-          )
-          if (config) {
-            return config.pertence(t)
-          }
-          return t.fase === etapaKey
-        })
-        if (!matches) return false
-      }
-
-      return true
-    })
-  }, [
-    terrenos,
-    municipioFiltro,
-    buscaCorretor,
-    mesCadastro,
-    dataInicio,
-    dataFim,
-    etapasSelecionadas,
-  ])
-
-  // Limpar filtros
-  const temFiltrosAtivos =
-    municipioFiltro !== 'all' ||
-    buscaCorretor.trim() !== '' ||
-    mesCadastro !== 'all' ||
-    dataInicio !== '' ||
-    dataFim !== '' ||
-    etapasSelecionadas.length > 0
-
-  const limparFiltros = () => {
-    setMunicipioFiltro('all')
-    setBuscaCorretor('')
-    setMesCadastro('all')
-    setDataInicio('')
-    setDataFim('')
-    setEtapasSelecionadas([])
-    setEtapaSelecionadaKey(null)
-  }
-
-  // Toggle etapa no multi-select
-  const toggleEtapa = (fase: string) => {
-    setEtapasSelecionadas((prev) =>
-      prev.includes(fase) ? prev.filter((f) => f !== fase) : [...prev, fase],
-    )
-  }
+  const terrenosFiltrados = terrenos
 
   // Cálculo do Funil de Progressão através da função compartilhada
   const funilProgressao = useMemo(() => {
@@ -253,17 +117,6 @@ export function FunilProspeccaoAtiva({ terrenos, onSelectTerreno }: FunilProspec
             <Badge className="bg-emerald-100 text-emerald-900 border-emerald-300 font-semibold px-2.5 py-1 text-xs hover:bg-emerald-100">
               {totalCadastrados} Terrenos em Prospecção
             </Badge>
-            {temFiltrosAtivos && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={limparFiltros}
-                className="h-7 text-xs border-slate-200 hover:bg-slate-100 text-slate-700 gap-1 px-2"
-              >
-                <X className="size-3" />
-                Limpar filtros
-              </Button>
-            )}
           </div>
         </div>
 
@@ -273,166 +126,9 @@ export function FunilProspeccaoAtiva({ terrenos, onSelectTerreno }: FunilProspec
           <strong className="text-slate-800">
             Cadastrados → Enviado - Parceiro → Enviado - Parceiro 2 → Qualificado → Descartados
           </strong>
-          . Degraus cumulativos mostrando o avanço dos terrenos pelo funil no período filtrado.
-          Clique em qualquer degrau para listar os terrenos.
+          . Degraus cumulativos mostrando o avanço dos terrenos pelo funil, conforme o filtro do
+          Funil de terrenos. Clique em qualquer degrau para listar os terrenos.
         </CardDescription>
-
-        {/* Bloco 3: Barra de Filtros Próprios do Card */}
-        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-              <FunnelIcon className="size-3.5 text-emerald-700" />
-              Filtros do Funil Prospecção:
-            </span>
-            {temFiltrosAtivos && (
-              <span className="text-[11px] text-emerald-800 font-medium">
-                Filtros ativos ({terrenosFiltrados.length} de {terrenos.length})
-              </span>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 text-xs">
-            {/* 1. Município */}
-            <div className="lg:col-span-2">
-              <label className="text-[11px] font-semibold text-slate-600 mb-1 flex items-center gap-1">
-                <MapPin className="size-3 text-slate-400" /> Município
-              </label>
-              <Select value={municipioFiltro} onValueChange={setMunicipioFiltro}>
-                <SelectTrigger
-                  aria-label="Filtrar por município"
-                  className="h-8 bg-white border-slate-200 text-xs"
-                >
-                  <SelectValue placeholder="Todos" />
-                </SelectTrigger>
-                <SelectContent className="text-xs">
-                  <SelectItem value="all">Todos os municípios</SelectItem>
-                  {municipiosDisponiveis.map((m) => (
-                    <SelectItem key={m} value={m}>
-                      {m}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* 2. Corretor / Parceiro (busca digitável) */}
-            <div className="lg:col-span-3">
-              <label className="text-[11px] font-semibold text-slate-600 mb-1 flex items-center gap-1">
-                <UserCheck className="size-3 text-slate-400" /> Corretor / Parceiro
-              </label>
-              <Input
-                value={buscaCorretor}
-                onChange={(e) => setBuscaCorretor(e.target.value)}
-                placeholder="Buscar parceiro..."
-                className="h-8 bg-white border-slate-200 text-xs"
-              />
-            </div>
-
-            {/* 3. Mês de cadastro */}
-            <div className="lg:col-span-2">
-              <label className="text-[11px] font-semibold text-slate-600 mb-1 flex items-center gap-1">
-                <Calendar className="size-3 text-slate-400" /> Mês de cadastro
-              </label>
-              <Select value={mesCadastro} onValueChange={setMesCadastro}>
-                <SelectTrigger
-                  aria-label="Filtrar por mês de cadastro"
-                  className="h-8 bg-white border-slate-200 text-xs"
-                >
-                  <SelectValue placeholder="Mês" />
-                </SelectTrigger>
-                <SelectContent className="text-xs">
-                  {MESES_OPCOES.map((m) => (
-                    <SelectItem key={m.value} value={m.value}>
-                      {m.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* 4. Período "cadastrados de... até..." */}
-            <div className="lg:col-span-3">
-              <label className="text-[11px] font-semibold text-slate-600 mb-1 flex items-center gap-1">
-                <Calendar className="size-3 text-slate-400" /> Cadastrados de... até...
-              </label>
-              <div className="flex items-center gap-1.5">
-                <Input
-                  type="date"
-                  value={dataInicio}
-                  onChange={(e) => setDataInicio(e.target.value)}
-                  className="h-8 bg-white border-slate-200 text-xs px-2 flex-1"
-                  aria-label="Data inicial"
-                />
-                <span className="text-slate-400 text-xs">até</span>
-                <Input
-                  type="date"
-                  value={dataFim}
-                  onChange={(e) => setDataFim(e.target.value)}
-                  className="h-8 bg-white border-slate-200 text-xs px-2 flex-1"
-                  aria-label="Data final"
-                />
-              </div>
-            </div>
-
-            {/* 5. Etapa do funil (multi-select) */}
-            <div className="lg:col-span-2">
-              <label className="text-[11px] font-semibold text-slate-600 mb-1 flex items-center gap-1">
-                <Layers className="size-3 text-slate-400" /> Etapa do funil
-              </label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className="h-8 w-full justify-between bg-white border-slate-200 text-xs px-2.5 font-normal"
-                  >
-                    <span className="truncate">
-                      {etapasSelecionadas.length === 0
-                        ? 'Todas as etapas'
-                        : `${etapasSelecionadas.length} selecionada(s)`}
-                    </span>
-                    <ChevronDown className="size-3.5 opacity-50 shrink-0 ml-1" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent align="end" className="w-56 p-2 text-xs space-y-1">
-                  <div className="px-2 py-1 font-semibold text-[11px] text-slate-500 border-b">
-                    Filtrar por etapa
-                  </div>
-                  {DEGRAUS_PROSPECCAO_ATIVA.map((degrau) => {
-                    const checked = etapasSelecionadas.includes(degrau.key)
-                    return (
-                      <button
-                        key={degrau.key}
-                        type="button"
-                        onClick={() => toggleEtapa(degrau.key)}
-                        className={cn(
-                          'w-full flex items-center justify-between px-2 py-1.5 rounded text-left transition-colors text-xs',
-                          checked
-                            ? 'bg-emerald-50 text-emerald-900 font-semibold'
-                            : 'hover:bg-slate-50 text-slate-700',
-                        )}
-                      >
-                        <span>{degrau.nome}</span>
-                        {checked && <span className="text-emerald-700 font-bold">✓</span>}
-                      </button>
-                    )
-                  })}
-                  {etapasSelecionadas.length > 0 && (
-                    <div className="pt-1 border-t">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setEtapasSelecionadas([])}
-                        className="w-full h-6 text-[11px] text-slate-500 hover:text-slate-800"
-                      >
-                        Limpar seleção de etapas
-                      </Button>
-                    </div>
-                  )}
-                </PopoverContent>
-              </Popover>
-            </div>
-          </div>
-        </div>
 
         {/* Bloco 4: Cards de Métricas (estilo Funil Geral com % dos cadastrados) */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-100">

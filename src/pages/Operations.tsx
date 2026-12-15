@@ -13,14 +13,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import TerrenoSheet from '@/components/TerrenoSheet'
 import TerrenoProspeccaoDialog from '@/components/TerrenoProspeccaoDialog'
 import PipefyImporter from '@/components/PipefyImporter'
@@ -46,22 +39,20 @@ import {
 import type { TerrenoProspeccaoAtiva } from '@/types/prospeccao-ativa'
 import {
   FASES_ATIVAS,
-  FASES_DESCARTE,
   SUBCOLUNAS_DESCARTE,
   isFaseDescarte,
   type HistoricoFase,
   type Terreno,
 } from '@/types/terreno'
+import { matchPipelinePhaseCards } from '@/lib/pipelineRelatorio'
 import {
-  construirMapaUltimaMovimentacao,
-  extrairAnosDisponiveis,
-  matchPipelinePhaseCards,
-  terrenoPertenceAoPeriodo,
-  terrenoPertenceAosAnosMeses,
-} from '@/lib/pipelineRelatorio'
+  FILTRO_RELATORIO_VAZIO,
+  filtrarTerrenosRelatorio,
+  prospeccaoAtivaPassaFiltro,
+  type FiltroRelatorio,
+} from '@/lib/filtroRelatorio'
 import { formatCurrencyBRL } from '@/lib/utils'
 import { UploadCloud, FileSpreadsheet, RefreshCw } from 'lucide-react'
-import { FiltroAnoMesMultiplo } from '@/components/FiltroAnoMesMultiplo'
 
 const money = {
   format: (val: number | string | null | undefined) => formatCurrencyBRL(val),
@@ -72,11 +63,8 @@ export default function Operations({ page }: { page: 'relatorios' | 'banco' | 'c
   const [historicos, setHistoricos] = useState<HistoricoFase[]>([])
   const [query, setQuery] = useState('')
   const [filterTipo, setFilterTipo] = useState<'todos' | 'ativos' | 'descartados'>('todos')
-  const [filterPeriodo, setFilterPeriodo] = useState('todos')
-  const [selectedMes, setSelectedMes] = useState('all')
-  const [selectedAno, setSelectedAno] = useState('all')
-  const [selectedAnosMulti, setSelectedAnosMulti] = useState<string[]>([])
-  const [selectedMesesMulti, setSelectedMesesMulti] = useState<string[]>([])
+  // Filtro único da aba Relatórios: escolhido no Funil de terrenos e aplicado a todas as seções
+  const [filtroRelatorio, setFiltroRelatorio] = useState<FiltroRelatorio>(FILTRO_RELATORIO_VAZIO)
   const [selectedTerreno, setSelectedTerreno] = useState<Terreno | null>(null)
   const [selectedTerrenoAtiva, setSelectedTerrenoAtiva] = useState<TerrenoProspeccaoAtiva | null>(
     null,
@@ -86,7 +74,6 @@ export default function Operations({ page }: { page: 'relatorios' | 'banco' | 'c
   const [terrenosProspectados, setTerrenosProspectados] = useState<TerrenoProspectado[]>([])
   const [terrenosAtiva, setTerrenosAtiva] = useState<TerrenoProspeccaoAtiva[]>([])
   const [abaRelatorios, setAbaRelatorios] = useState<'pipeline' | 'prospeccao'>('pipeline')
-  const [cidadeFiltroRelatorio, setCidadeFiltroRelatorio] = useState<string>('all')
 
   const carregarDados = () => {
     setLoading(true)
@@ -181,48 +168,17 @@ export default function Operations({ page }: { page: 'relatorios' | 'banco' | 'c
     }
   }, [])
 
-  // Mapa de última movimentação pré-computado por terreno (performance O(1) na filtragem)
-  const mapaUltimaMovimentacao = useMemo(() => {
-    return construirMapaUltimaMovimentacao(historicos)
-  }, [historicos])
+  // Terrenos do Pipeline no filtro da aba (cidade, corretor e período de cadastro)
+  const terrenosCardsPipeline = useMemo(
+    () => filtrarTerrenosRelatorio(terrenos, filtroRelatorio),
+    [terrenos, filtroRelatorio],
+  )
 
-  // Lista de anos disponíveis extraídos dinamicamente dos terrenos
-  const anosDisponiveis = useMemo(() => {
-    return extrairAnosDisponiveis(terrenos, mapaUltimaMovimentacao)
-  }, [terrenos, mapaUltimaMovimentacao])
-
-  // Filtragem com período (dias ou mês/ano) consistente com o Pipeline e Kanban
-  const filteredTerrenos = useMemo(() => {
-    return terrenos.filter((item) => {
-      // 1. Filtro rápido de dias (7, 30, 90)
-      const since =
-        filterPeriodo === '7' ? 7 : filterPeriodo === '30' ? 30 : filterPeriodo === '90' ? 90 : 0
-      const dateRef = item.data_descarte || item.descartado_em || item.created
-      const periodMatch = !since || Date.now() - new Date(dateRef).getTime() <= since * 86400000
-      if (!periodMatch) return false
-
-      // 2. Filtro de Mês e Ano consistente (com tratamento para ano_fechamento em Negócio Fechado)
-      return terrenoPertenceAoPeriodo(item, selectedAno, selectedMes)
-    })
-  }, [filterPeriodo, selectedMes, selectedAno, terrenos])
-
-  // Terrenos aplicados aos cards do Pipeline com suporte a múltipla seleção por Ano e Mês:
-  // Nova regra: a data de referência é a data da ÚLTIMA movimentação em historico_fases
-  // (registro mais recente daquele terreno). Se nunca foi movido, usa a própria data de criação (created) como fallback.
-  // Nada marcado = sem filtro (mostra tudo, baseado em filteredTerrenos).
-  const terrenosCardsPipeline = useMemo(() => {
-    if (selectedAnosMulti.length === 0 && selectedMesesMulti.length === 0) {
-      return filteredTerrenos
-    }
-    return filteredTerrenos.filter((item) =>
-      terrenoPertenceAosAnosMeses(
-        item,
-        selectedAnosMulti,
-        selectedMesesMulti,
-        mapaUltimaMovimentacao,
-      ),
-    )
-  }, [filteredTerrenos, selectedAnosMulti, selectedMesesMulti, mapaUltimaMovimentacao])
+  // Prospecção Ativa no mesmo filtro (município, parceiro/contato e período de cadastro)
+  const terrenosAtivaFiltrados = useMemo(
+    () => terrenosAtiva.filter((t) => prospeccaoAtivaPassaFiltro(t, filtroRelatorio)),
+    [terrenosAtiva, filtroRelatorio],
+  )
 
   const ativas = useMemo(
     () =>
@@ -617,22 +573,9 @@ export default function Operations({ page }: { page: 'relatorios' | 'banco' | 'c
               <PainelGerencial
                 terrenos={terrenos}
                 historicos={historicos}
-                selectedAno={selectedAno}
-                setSelectedAno={setSelectedAno}
-                selectedMes={selectedMes}
-                setSelectedMes={setSelectedMes}
+                filtro={filtroRelatorio}
+                onFiltroChange={setFiltroRelatorio}
                 onSelectTerreno={(terreno) => setSelectedTerreno(terreno)}
-              />
-
-              {/* CONTROLE DE FILTRO MÚLTIPLO POR ANO E MÊS (APLICADO AOS CARDS DO PIPELINE) */}
-              <FiltroAnoMesMultiplo
-                anosDisponiveis={anosDisponiveis}
-                selectedAnos={selectedAnosMulti}
-                onAnosChange={setSelectedAnosMulti}
-                selectedMeses={selectedMesesMulti}
-                onMesesChange={setSelectedMesesMulti}
-                totalRegistrosFiltrados={terrenosCardsPipeline.length}
-                totalRegistrosBase={filteredTerrenos.length}
               />
 
               {/* CARDS DO PIPELINE:
@@ -857,7 +800,7 @@ export default function Operations({ page }: { page: 'relatorios' | 'banco' | 'c
 
               {/* 2. BLOCO PROSPECÇÃO ATIVA: CARD "FUNIL PROSPECÇÃO" (MÉTRICAS + DEGRAUS CUMULATIVOS) */}
               <FunilProspeccaoAtiva
-                terrenos={terrenosAtiva}
+                terrenos={terrenosAtivaFiltrados}
                 onSelectTerreno={(terreno) => setSelectedTerrenoAtiva(terreno)}
               />
 
@@ -866,10 +809,7 @@ export default function Operations({ page }: { page: 'relatorios' | 'banco' | 'c
                 terrenosPipeline={terrenos}
                 terrenosProspeccaoWeb={terrenosProspectados}
                 terrenosProspeccaoAtiva={terrenosAtiva}
-                filterPeriodo={filterPeriodo}
-                selectedMes={selectedMes}
-                selectedAno={selectedAno}
-                cidadeFiltro={cidadeFiltroRelatorio}
+                filtro={filtroRelatorio}
                 onSelectTerrenoPipeline={(terreno) => setSelectedTerreno(terreno)}
               />
             </>

@@ -1,14 +1,5 @@
 import { useMemo, useState, useRef, useEffect } from 'react'
-import {
-  X,
-  Search,
-  FilterX,
-  ChevronDown,
-  Building2,
-  Calendar,
-  CheckCircle2,
-  Check,
-} from 'lucide-react'
+import { X, Search, FilterX, ChevronDown, CheckCircle2, Check } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -27,25 +18,14 @@ import {
   calcularFunilHorizontal,
   recalcularPercentuaisEtapaAnterior,
   dataCadastroDoTerreno,
-  type DegrauFunilHorizontal,
   type EtapaFunilHorizontalKey,
 } from '@/lib/pipelineRelatorio'
-
-const MESES_OPCOES = [
-  { value: 'all', label: 'Todos os meses' },
-  { value: '01', label: 'Janeiro' },
-  { value: '02', label: 'Fevereiro' },
-  { value: '03', label: 'Março' },
-  { value: '04', label: 'Abril' },
-  { value: '05', label: 'Maio' },
-  { value: '06', label: 'Junho' },
-  { value: '07', label: 'Julho' },
-  { value: '08', label: 'Agosto' },
-  { value: '09', label: 'Setembro' },
-  { value: '10', label: 'Outubro' },
-  { value: '11', label: 'Novembro' },
-  { value: '12', label: 'Dezembro' },
-]
+import {
+  FILTRO_RELATORIO_VAZIO,
+  filtrarTerrenosRelatorio,
+  temFiltroRelatorio,
+  type FiltroRelatorio,
+} from '@/lib/filtroRelatorio'
 
 const ETAPAS_OPCOES: Array<{ id: EtapaFunilHorizontalKey; label: string }> = [
   { id: 'recebimento', label: 'Recebimento' },
@@ -61,19 +41,29 @@ const ETAPAS_OPCOES: Array<{ id: EtapaFunilHorizontalKey; label: string }> = [
 export interface FunilTerrenosHorizontalProps {
   terrenos: Terreno[]
   onSelectTerreno?: (terreno: Terreno) => void
+  /** Filtro único da aba Relatórios: escolhido aqui e aplicado a todas as seções */
+  filtro: FiltroRelatorio
+  onFiltroChange: (filtro: FiltroRelatorio) => void
 }
 
 export function FunilTerrenosHorizontal({
   terrenos,
   onSelectTerreno,
+  filtro,
+  onFiltroChange,
 }: FunilTerrenosHorizontalProps) {
-  // 1. Filtros próprios da seção
-  const [filtroCidade, setFiltroCidade] = useState<string>('all')
-  const [buscaCorretor, setBuscaCorretor] = useState<string>('')
-  const [filtroMesCadastro, setFiltroMesCadastro] = useState<string>('all')
-  const [anosSelecionados, setAnosSelecionados] = useState<string[]>([])
-  const [mesesSelecionados, setMesesSelecionados] = useState<string[]>([])
-  const [etapasSelecionadas, setEtapasSelecionadas] = useState<EtapaFunilHorizontalKey[]>([])
+  // 1. Filtro único da aba (controlado pela página de Relatórios)
+  const filtroCidade = filtro.cidade
+  const buscaCorretor = filtro.corretor
+  const anosSelecionados = filtro.anos
+  const mesesSelecionados = filtro.meses
+  const etapasSelecionadas = filtro.etapas
+  const atualizar = (parcial: Partial<FiltroRelatorio>) => onFiltroChange({ ...filtro, ...parcial })
+  const setFiltroCidade = (cidade: string) => atualizar({ cidade })
+  const setBuscaCorretor = (corretor: string) => atualizar({ corretor })
+  const setAnosSelecionados = (anos: string[]) => atualizar({ anos })
+  const setMesesSelecionados = (meses: string[]) => atualizar({ meses })
+  const setEtapasSelecionadas = (etapas: EtapaFunilHorizontalKey[]) => atualizar({ etapas })
   const [dropdownEtapasAberto, setDropdownEtapasAberto] = useState(false)
   const dropdownEtapasRef = useRef<HTMLDivElement>(null)
 
@@ -93,8 +83,10 @@ export function FunilTerrenosHorizontal({
   }, [dropdownEtapasAberto])
 
   const toggleEtapa = (id: EtapaFunilHorizontalKey) => {
-    setEtapasSelecionadas((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    setEtapasSelecionadas(
+      etapasSelecionadas.includes(id)
+        ? etapasSelecionadas.filter((item) => item !== id)
+        : [...etapasSelecionadas, id],
     )
   }
 
@@ -129,76 +121,18 @@ export function FunilTerrenosHorizontal({
 
   // Limpar todos os filtros próprios
   const limparFiltros = () => {
-    setFiltroCidade('all')
-    setBuscaCorretor('')
-    setFiltroMesCadastro('all')
-    setAnosSelecionados([])
-    setMesesSelecionados([])
-    setEtapasSelecionadas([])
+    onFiltroChange(FILTRO_RELATORIO_VAZIO)
     setEtapaSelecionadaId(null)
     setVisaoEmAndamentoAberta(false)
   }
 
-  const temFiltroAtivo =
-    filtroCidade !== 'all' ||
-    buscaCorretor.trim() !== '' ||
-    filtroMesCadastro !== 'all' ||
-    anosSelecionados.length > 0 ||
-    mesesSelecionados.length > 0 ||
-    etapasSelecionadas.length > 0
+  const temFiltroAtivo = temFiltroRelatorio(filtro)
 
-  // Filtragem dos terrenos com base nos filtros da seção
-  const terrenosFiltrados = useMemo(() => {
-    const buscaNorm = buscaCorretor.trim().toLowerCase()
-
-    return terrenos.filter((t) => {
-      // 1. Filtro Cidade
-      if (filtroCidade !== 'all') {
-        const c = (t.cidade || '').trim().toLowerCase()
-        if (c !== filtroCidade.toLowerCase()) return false
-      }
-
-      // 2. Filtro Corretor digitável
-      if (buscaNorm) {
-        const cNome = (t.corretor_nome || '').toLowerCase()
-        const cEmp = (t.corretor_empresa || '').toLowerCase()
-        if (!cNome.includes(buscaNorm) && !cEmp.includes(buscaNorm)) {
-          return false
-        }
-      }
-
-      // Base temporal: data de cadastro (data_cadastro, fallback created)
-      const dataCadastro = dataCadastroDoTerreno(t)
-      const dataRef = dataCadastro ? new Date(dataCadastro) : null
-      const dataValida = dataRef && !isNaN(dataRef.getTime())
-
-      // 3. Filtro Mês de cadastro
-      if (filtroMesCadastro !== 'all') {
-        if (!dataValida) return false
-        const mesNum = (dataRef.getMonth() + 1).toString().padStart(2, '0')
-        if (mesNum !== filtroMesCadastro) return false
-      }
-
-      // 4. Período por mês/ano de cadastro (mesmo comportamento do filtro do Pipeline:
-      //    múltipla seleção de anos e meses; lista vazia = sem restrição naquela dimensão)
-      if (anosSelecionados.length > 0 || mesesSelecionados.length > 0) {
-        if (!dataValida) return false
-        const anoRef = dataRef.getFullYear().toString()
-        const mesRef = (dataRef.getMonth() + 1).toString().padStart(2, '0')
-        if (anosSelecionados.length > 0 && !anosSelecionados.includes(anoRef)) return false
-        if (mesesSelecionados.length > 0 && !mesesSelecionados.includes(mesRef)) return false
-      }
-
-      return true
-    })
-  }, [
-    terrenos,
-    filtroCidade,
-    buscaCorretor,
-    filtroMesCadastro,
-    anosSelecionados,
-    mesesSelecionados,
-  ])
+  // Filtragem pelos filtros da aba (mesma regra usada nas outras seções)
+  const terrenosFiltrados = useMemo(
+    () => filtrarTerrenosRelatorio(terrenos, filtro),
+    [terrenos, filtro],
+  )
 
   // Cálculo das métricas e dos 8 degraus horizontais
   const resultado = useMemo(() => {
@@ -296,23 +230,6 @@ export function FunilTerrenosHorizontal({
               </button>
             )}
           </div>
-        </div>
-
-        {/* Mês de cadastro */}
-        <div className="space-y-1 min-w-[155px] flex-1 sm:flex-initial">
-          <label className="text-[11px] font-medium text-[#5f6f62]">Mês de cadastro</label>
-          <Select value={filtroMesCadastro} onValueChange={setFiltroMesCadastro}>
-            <SelectTrigger className="h-9 bg-white border-[#d2dbd3] text-xs font-medium text-slate-800 shadow-2xs focus:ring-[#1d5c38]">
-              <SelectValue placeholder="Todos os meses" />
-            </SelectTrigger>
-            <SelectContent>
-              {MESES_OPCOES.map((m) => (
-                <SelectItem key={m.value} value={m.value} className="text-xs">
-                  {m.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
         </div>
 
         {/* Etapa do funil (Multi-select) */}

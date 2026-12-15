@@ -9,17 +9,10 @@ import {
   CartesianGrid,
   Legend,
 } from 'recharts'
-import { Calendar, Filter, TrendingUp, CheckCircle2, ChevronDown } from 'lucide-react'
+import { Calendar, TrendingUp, CheckCircle2, ChevronDown } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -27,27 +20,17 @@ import { cn, formatCurrencyBRL } from '@/lib/utils'
 import { FASES_ATIVAS, type HistoricoFase, type Terreno } from '@/types/terreno'
 import {
   matchPipelinePhaseCards,
-  terrenoPertenceAoPeriodo,
   extrairAnosDisponiveis,
   calcularEvolucaoMultiAno,
 } from '@/lib/pipelineRelatorio'
 import { FunilTerrenosHorizontal } from '@/components/FunilTerrenosHorizontal'
-
-const MESES = [
-  { value: 'all', label: 'Todos os meses' },
-  { value: '01', label: 'Janeiro' },
-  { value: '02', label: 'Fevereiro' },
-  { value: '03', label: 'Março' },
-  { value: '04', label: 'Abril' },
-  { value: '05', label: 'Maio' },
-  { value: '06', label: 'Junho' },
-  { value: '07', label: 'Julho' },
-  { value: '08', label: 'Agosto' },
-  { value: '09', label: 'Setembro' },
-  { value: '10', label: 'Outubro' },
-  { value: '11', label: 'Novembro' },
-  { value: '12', label: 'Dezembro' },
-]
+import { FunilMovimentacaoPeriodo } from '@/components/FunilMovimentacaoPeriodo'
+import {
+  filtrarTerrenosRelatorio,
+  temFiltroRelatorio,
+  terrenoPassaFiltro,
+  type FiltroRelatorio,
+} from '@/lib/filtroRelatorio'
 
 // Cores temáticas para cada card/coluna do Pipeline (mesma ordem do Kanban)
 const CORES_FASES_PIPELINE: Record<
@@ -107,23 +90,18 @@ const CORES_FASES_PIPELINE: Record<
 export interface PainelGerencialProps {
   terrenos: Terreno[]
   historicos: HistoricoFase[]
-  selectedAno: string
-  setSelectedAno: (ano: string) => void
-  selectedMes: string
-  setSelectedMes: (mes: string) => void
+  /** Filtro único da aba Relatórios (escolhido no Funil de terrenos) */
+  filtro: FiltroRelatorio
+  onFiltroChange: (filtro: FiltroRelatorio) => void
   onSelectTerreno?: (terreno: Terreno) => void
-  extraFilterControl?: React.ReactNode
 }
 
 export function PainelGerencial({
   terrenos,
   historicos,
-  selectedAno,
-  setSelectedAno,
-  selectedMes,
-  setSelectedMes,
+  filtro,
+  onFiltroChange,
   onSelectTerreno,
-  extraFilterControl,
 }: PainelGerencialProps) {
   const [fasePipelineDetalhe, setFasePipelineDetalhe] = useState<string | null>(null)
 
@@ -159,11 +137,17 @@ export function PainelGerencial({
     }
   }, [anosDisponiveis, anosComparativo])
 
-  // 2. Terrenos filtrados pelo período (mês e ano selecionados)
-  // Respeita created para a maioria dos terrenos e ano_fechamento para Negócio Fechado
-  const terrenosNoPeriodo = useMemo(() => {
-    return terrenos.filter((t) => terrenoPertenceAoPeriodo(t, selectedAno, selectedMes))
-  }, [terrenos, selectedAno, selectedMes])
+  // 2. Terrenos pelo filtro único da aba (cidade, corretor e período de cadastro)
+  const terrenosNoPeriodo = useMemo(
+    () => filtrarTerrenosRelatorio(terrenos, filtro),
+    [terrenos, filtro],
+  )
+
+  // Comparativo entre anos: aplica cidade e corretor; os anos são escolhidos no próprio quadro
+  const terrenosComparativo = useMemo(
+    () => terrenos.filter((t) => terrenoPassaFiltro(t, filtro, false)),
+    [terrenos, filtro],
+  )
 
   // 3. Distribuição por todas as fases do funil do Pipeline (mesma nomenclatura e ordem do Kanban)
   const pipelineFasesData = useMemo(() => {
@@ -227,8 +211,8 @@ export function PainelGerencial({
 
   // Dados agregados mês a mês (Jan-Dez) para as séries dos anos selecionados
   const evolucaoMultiAnoData = useMemo(() => {
-    return calcularEvolucaoMultiAno(terrenos, anosComparativoOrdenados)
-  }, [terrenos, anosComparativoOrdenados])
+    return calcularEvolucaoMultiAno(terrenosComparativo, anosComparativoOrdenados)
+  }, [terrenosComparativo, anosComparativoOrdenados])
 
   // Paleta de estilos e cores por índice/posição do ano selecionado:
   // - Entradas: tons de verde / esmeralda (do mais escuro ao mais vibrante)
@@ -259,10 +243,7 @@ export function PainelGerencial({
     })
   }, [anosComparativoOrdenados])
 
-  const mesLabel =
-    selectedMes === 'all'
-      ? 'Todo o ano'
-      : MESES.find((m) => m.value === selectedMes)?.label || selectedMes
+  const rotuloFiltro = temFiltroRelatorio(filtro) ? 'Filtro do Funil aplicado' : 'Todos os terrenos'
 
   // Rótulo compacto para o botão de anos selecionados
   const rotuloAnosSelecionados = useMemo(() => {
@@ -277,66 +258,8 @@ export function PainelGerencial({
 
   return (
     <div className="space-y-6">
-      {/* 1. DISTRIBUIÇÃO DO PIPELINE POR FASES + CONTROLE "FILTRAR PERÍODO" NO TOPO */}
+      {/* 1. DISTRIBUIÇÃO DO PIPELINE POR FASES (segue o filtro do Funil de terrenos) */}
       <Card className="border-emerald-200 bg-gradient-to-b from-white via-emerald-50/20 to-white shadow-sm overflow-hidden">
-        {/* BARRA SUPERIOR DE FILTRO DO PERÍODO */}
-        <div className="border-b border-emerald-100/80 bg-white/90 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5 p-1.5 rounded-xl bg-emerald-50/60 border border-emerald-200/80">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-900 px-2">
-              <Filter className="size-3.5 text-emerald-700" />
-              <span>Filtrar Período:</span>
-            </div>
-
-            {/* Select Mês */}
-            <Select value={selectedMes} onValueChange={setSelectedMes}>
-              <SelectTrigger className="h-8 w-[140px] bg-white text-xs border-emerald-300 font-medium text-slate-800 focus:ring-emerald-500">
-                <Calendar className="mr-1.5 size-3 text-emerald-700" />
-                <SelectValue placeholder="Mês" />
-              </SelectTrigger>
-              <SelectContent>
-                {MESES.map((m) => (
-                  <SelectItem key={m.value} value={m.value} className="text-xs">
-                    {m.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {/* Select Ano */}
-            <Select value={selectedAno} onValueChange={setSelectedAno}>
-              <SelectTrigger className="h-8 w-[105px] bg-white text-xs border-emerald-300 font-medium text-slate-800 focus:ring-emerald-500">
-                <SelectValue placeholder="Ano" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all" className="text-xs">
-                  Todos os anos
-                </SelectItem>
-                {anosDisponiveis.map((ano) => (
-                  <SelectItem key={ano} value={ano} className="text-xs">
-                    {ano}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {(selectedMes !== 'all' || selectedAno !== 'all') && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setSelectedMes('all')
-                  setSelectedAno('all')
-                }}
-                className="h-8 px-2 text-xs text-emerald-800 hover:text-emerald-950 hover:bg-emerald-100"
-              >
-                Limpar
-              </Button>
-            )}
-
-            {extraFilterControl}
-          </div>
-        </div>
-
         <CardContent className="p-4 md:p-6 space-y-6">
           {/* SEÇÃO: VISÃO DO PIPELINE ATUAL (DISTRIBUIÇÃO DO PIPELINE POR FASES) */}
           <section className="space-y-6">
@@ -415,7 +338,7 @@ export function PainelGerencial({
                       oportunidades)
                     </h4>
                     <p className="text-xs text-slate-600">
-                      {mesLabel} {selectedAno !== 'all' ? `de ${selectedAno}` : ''} • Volume total:{' '}
+                      {rotuloFiltro} • Volume total:{' '}
                       <strong>
                         {formatCurrencyBRL(
                           terrenosFaseDetalhe.reduce((s, t) => s + Number(t.preco || 0), 0),
@@ -477,7 +400,20 @@ export function PainelGerencial({
       </Card>
 
       {/* 2. CARD "FUNIL DE TERRENOS" (HORIZONTAL COM 8 DEGRAUS, RÉPLICA DA IMAGEM DE REFERÊNCIA) */}
-      <FunilTerrenosHorizontal terrenos={terrenos} onSelectTerreno={onSelectTerreno} />
+      <FunilTerrenosHorizontal
+        terrenos={terrenos}
+        onSelectTerreno={onSelectTerreno}
+        filtro={filtro}
+        onFiltroChange={onFiltroChange}
+      />
+
+      {/* MOVIMENTAÇÃO NO FUNIL: novos x avançaram x retornaram no período do filtro */}
+      <FunilMovimentacaoPeriodo
+        terrenos={terrenosComparativo}
+        historicos={historicos}
+        periodo={{ anos: filtro.anos, meses: filtro.meses }}
+        onSelectTerreno={onSelectTerreno}
+      />
 
       {/* 3. GRÁFICO "COMPARATIVO DE ENTRADAS E FECHAMENTOS" */}
       <Card className="border-emerald-200 bg-gradient-to-b from-white via-emerald-50/20 to-white shadow-sm overflow-hidden">

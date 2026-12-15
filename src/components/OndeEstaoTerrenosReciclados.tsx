@@ -7,16 +7,12 @@ import {
   Compass,
   Layers,
   ArrowRight,
-  ExternalLink,
   ChevronRight,
   Sparkles,
   MapPin,
   CircleDollarSign,
   Ruler,
-  Calendar,
-  X,
   Info,
-  CheckCircle2,
 } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -38,6 +34,13 @@ import {
 import { cn, formatCurrencyBRL } from '@/lib/utils'
 import type { Terreno } from '@/types/terreno'
 import { isFaseDescarte } from '@/types/terreno'
+import {
+  FILTRO_RELATORIO_VAZIO,
+  prospeccaoAtivaPassaFiltro,
+  prospeccaoWebPassaFiltro,
+  terrenoPassaFiltro,
+  type FiltroRelatorio,
+} from '@/lib/filtroRelatorio'
 import type { TerrenoProspectado } from '@/services/prospeccao'
 import type { TerrenoProspeccaoAtiva } from '@/types/prospeccao-ativa'
 
@@ -47,10 +50,8 @@ export interface OndeEstaoTerrenosRecicladosProps {
   terrenosPipeline: Terreno[]
   terrenosProspeccaoWeb: TerrenoProspectado[]
   terrenosProspeccaoAtiva: TerrenoProspeccaoAtiva[]
-  filterPeriodo?: string
-  selectedMes?: string
-  selectedAno?: string
-  cidadeFiltro?: string
+  /** Filtro único da aba Relatórios (cidade, corretor e período de cadastro) */
+  filtro?: FiltroRelatorio
   frenteTrabalhoFiltro?: FrenteFiltroReciclados
   onSelectTerrenoPipeline?: (terreno: Terreno) => void
 }
@@ -174,10 +175,7 @@ export function OndeEstaoTerrenosReciclados({
   terrenosPipeline,
   terrenosProspeccaoWeb,
   terrenosProspeccaoAtiva,
-  filterPeriodo = 'todos',
-  selectedMes = 'all',
-  selectedAno = 'all',
-  cidadeFiltro = 'all',
+  filtro = FILTRO_RELATORIO_VAZIO,
   frenteTrabalhoFiltro = 'todas',
   onSelectTerrenoPipeline,
 }: OndeEstaoTerrenosRecicladosProps) {
@@ -196,40 +194,6 @@ export function OndeEstaoTerrenosReciclados({
       setFrenteAtiva(frenteTrabalhoFiltro)
     }
   }, [frenteTrabalhoFiltro])
-
-  // Helper de filtragem de data e cidade
-  const passaFiltrosGlobais = (dataStr?: string | null, cidadeStr?: string | null): boolean => {
-    // 1. Período rápido (7, 30, 90 dias)
-    if (filterPeriodo && filterPeriodo !== 'todos') {
-      const dias = Number(filterPeriodo)
-      if (dias > 0 && dataStr) {
-        const diff = Date.now() - new Date(dataStr).getTime()
-        if (diff > dias * 86400000) return false
-      }
-    }
-
-    // 2. Mês e Ano
-    if (selectedAno !== 'all' || selectedMes !== 'all') {
-      if (!dataStr) return false
-      const d = new Date(dataStr)
-      if (isNaN(d.getTime())) return false
-
-      const ano = d.getFullYear().toString()
-      const mesNum = (d.getMonth() + 1).toString().padStart(2, '0')
-
-      if (selectedAno !== 'all' && ano !== selectedAno) return false
-      if (selectedMes !== 'all' && mesNum !== selectedMes) return false
-    }
-
-    // 3. Cidade
-    if (cidadeFiltro && cidadeFiltro !== 'all') {
-      const cid = (cidadeStr || '').trim().toLowerCase()
-      const alvo = cidadeFiltro.trim().toLowerCase()
-      if (!cid.includes(alvo) && !alvo.includes(cid)) return false
-    }
-
-    return true
-  }
 
   // Mapa de terrenos do Pipeline por ID
   const pipelineById = useMemo(() => {
@@ -284,7 +248,7 @@ export function OndeEstaoTerrenosReciclados({
       if (!passou && !naReciclagem) return
 
       const dataRef = t.recuperado_em || t.reciclado_em || t.data_descarte || t.created
-      if (!passaFiltrosGlobais(dataRef, t.cidade)) return
+      if (!terrenoPassaFiltro(t, filtro)) return
 
       const { key, nome } = classificarEtapaPipeline(t)
 
@@ -346,7 +310,7 @@ export function OndeEstaoTerrenosReciclados({
         if (pip) {
           const dataRef =
             pip.recuperado_em || pip.reciclado_em || pip.data_descarte || pip.created || pa.created
-          if (!passaFiltrosGlobais(dataRef, pip.cidade || pa.municipio)) return
+          if (!terrenoPassaFiltro(pip, filtro)) return
 
           const { key, nome } = classificarEtapaPipeline(pip)
           mapa.set(pip.id, {
@@ -375,7 +339,7 @@ export function OndeEstaoTerrenosReciclados({
 
       // Se ainda está na Prospecção Ativa
       const dataRef = pa.recuperado_em || pa.reciclado_em || pa.descartado_em || pa.created
-      if (!passaFiltrosGlobais(dataRef, pa.municipio)) return
+      if (!prospeccaoAtivaPassaFiltro(pa, filtro)) return
 
       let etapaKey: EtapaRecicladoKey = 'recebimento'
       let etapaNome: string = pa.fase
@@ -434,7 +398,7 @@ export function OndeEstaoTerrenosReciclados({
         if (pip) {
           const dataRef =
             pip.recuperado_em || pip.reciclado_em || pip.data_descarte || pip.created || pw.created
-          if (!passaFiltrosGlobais(dataRef, pip.cidade || pw.cidade)) return
+          if (!terrenoPassaFiltro(pip, filtro)) return
 
           const { key, nome } = classificarEtapaPipeline(pip)
           mapa.set(pip.id, {
@@ -463,7 +427,8 @@ export function OndeEstaoTerrenosReciclados({
 
       // Se ainda está na Prospecção Web
       const dataRef = pw.recuperado_em || pw.reciclado_em || pw.descartado_em || pw.created
-      if (!passaFiltrosGlobais(dataRef, pw.cidade)) return
+      // Prospecção Web não tem corretor: com filtro de corretor ativo, ela não entra
+      if (filtro.corretor.trim() || !prospeccaoWebPassaFiltro(pw, filtro)) return
 
       let etapaKey: EtapaRecicladoKey = 'recebimento'
       let etapaNome = 'Vitrine Disponível'
@@ -501,16 +466,7 @@ export function OndeEstaoTerrenosReciclados({
     })
 
     return Array.from(mapa.values())
-  }, [
-    terrenosPipeline,
-    terrenosProspeccaoAtiva,
-    terrenosProspeccaoWeb,
-    pipelineById,
-    filterPeriodo,
-    selectedMes,
-    selectedAno,
-    cidadeFiltro,
-  ])
+  }, [terrenosPipeline, terrenosProspeccaoAtiva, terrenosProspeccaoWeb, pipelineById, filtro])
 
   // 2. Filtra por Frente de Trabalho quando ativo
   const recicladosFiltrados = useMemo(() => {
