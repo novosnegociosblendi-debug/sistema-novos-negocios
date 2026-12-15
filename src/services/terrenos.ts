@@ -74,7 +74,6 @@ export function sanitizarTerrenoPayload(item: Partial<TerrenoInput>): Record<str
     'Pré-Qualificação',
     'Qualificação',
     'Estudo de Implantação',
-    'Estudo de Massa',
     'Proposta',
     'Contrato',
     'Negócio Fechado',

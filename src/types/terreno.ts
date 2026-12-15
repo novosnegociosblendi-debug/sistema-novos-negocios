@@ -2,7 +2,6 @@ export const FASES_ATIVAS = [
   'Recebimento',
   'Pré-Qualificação',
   'Qualificação',
-  'Estudo de Massa',
   'Estudo de Implantação',
   'Proposta',
   'Contrato',

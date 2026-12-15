@@ -1054,7 +1054,7 @@ export function mapFase(rawFase: unknown): string {
     return 'Negócio Fechado'
   if (lower.includes('contrato')) return 'Contrato'
   if (lower.includes('proposta')) return 'Proposta'
-  if (lower.includes('massa')) return 'Estudo de Massa'
+  if (lower.includes('massa')) return 'Estudo de Implantação' // coluna Estudo de Massa removida
   if (lower.includes('estudo') || lower.includes('implantacao')) return 'Estudo de Implantação'
   if (lower.includes('pre-qualificacao') || lower.includes('pre qualificacao'))
     return 'Pré-Qualificação'
@@ -1427,7 +1427,7 @@ export function applyMappingAndParseRows(
       ) {
         faseOrigemExtraida = 'Estudo de Implantação'
       } else if (lowerRawFase.includes('massa')) {
-        faseOrigemExtraida = 'Estudo de Massa'
+        faseOrigemExtraida = 'Estudo de Implantação' // coluna Estudo de Massa removida
       } else if (lowerRawFase.includes('proposta')) {
         faseOrigemExtraida = 'Proposta'
       } else if (lowerRawFase.includes('contrato')) {
