@@ -1,0 +1,6 @@
+# Exemplo de variáveis de ambiente — os VALORES não vão para o repositório.
+# Os segredos reais são cadastrados no painel de segredos/variáveis de ambiente do
+# backend (Skip Cloud) e lidos nos hooks pb_hooks via $os.getenv.
+VITE_POCKETBASE_URL=
+MS_GRAPH_CLIENT_ID=
+MS_GRAPH_CLIENT_SECRET=

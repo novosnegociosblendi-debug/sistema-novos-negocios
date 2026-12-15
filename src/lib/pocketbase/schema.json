@@ -1,0 +1,1975 @@
+{
+  "generatedAt": "2026-12-15T15:24:00.869Z",
+  "collections": [
+    {
+      "name": "users",
+      "type": "auth",
+      "apiRules": {
+        "list": "@request.auth.id != '' && (@request.auth.role = 'admin' || id = @request.auth.id)",
+        "view": "@request.auth.id != '' && (@request.auth.role = 'admin' || id = @request.auth.id)",
+        "create": "@request.auth.id != '' && @request.auth.role = 'admin'",
+        "update": "@request.auth.id != '' && (@request.auth.role = 'admin' || id = @request.auth.id)",
+        "delete": "@request.auth.id != '' && @request.auth.role = 'admin' && id != @request.auth.id"
+      },
+      "fields": [
+        {
+          "name": "name",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "avatar",
+          "type": "file",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "role",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["admin", "usuario"]
+        },
+        {
+          "name": "ativo",
+          "type": "bool",
+          "required": false,
+          "system": false
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX `idx_tokenKey__pb_users_auth_` ON `users` (`tokenKey`)",
+        "CREATE UNIQUE INDEX `idx_email__pb_users_auth_` ON `users` (`email`) WHERE `email` != ''"
+      ]
+    },
+    {
+      "name": "terrenos",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != '' && @request.auth.role = 'admin'"
+      },
+      "fields": [
+        {
+          "name": "titulo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "corretor_nome",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "corretor_empresa",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "corretor_email",
+          "type": "email",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "telefone",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "area_parana",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "cidade",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "estado",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "endereco",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "area_m2",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "preco",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "descricao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "fase",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "Recebimento",
+            "Pré-Qualificação",
+            "Qualificação",
+            "Estudo de Implantação",
+            "Estudo de Massa",
+            "Proposta",
+            "Contrato",
+            "Negócio Fechado",
+            "Descarte",
+            "Descarte – Qualificação",
+            "Descarte – Estudo de Implantação",
+            "Descarte – Proposta",
+            "Descarte – Contrato",
+            "Descarte Qualificação",
+            "Descarte Estudo",
+            "Descarte Proposta",
+            "Descarte Contrato",
+            "Descarte – Pré-qualificação"
+          ]
+        },
+        {
+          "name": "prioridade",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["Alta", "Média", "Baixa"]
+        },
+        {
+          "name": "origem_lead",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "primeira_vez",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["Sim", "Não"]
+        },
+        {
+          "name": "cidade_estrategica",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["Sim", "Não"]
+        },
+        {
+          "name": "zoneamento",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "max_pavimentos",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "condicao_comercial",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "area_liquida_minima",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["Sim", "Não"]
+        },
+        {
+          "name": "area_liquida_obs",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "topografia",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "entorno",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "infra_nao_incidente",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "valor_medio_regiao",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "documentacao_completa",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["Sim", "Não"]
+        },
+        {
+          "name": "qualificacao_resultado",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["Pré-Qualificado", "Desqualificado"]
+        },
+        {
+          "name": "observacao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "descartado_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "viabilidade_previa",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "num_uh",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "valor_venda_medio_blendi",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "custo_obra_m2",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "margem_liquida_percentual",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "data_solicitacao_viabilidade_concessionarias",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "pasta_servidor_onedrive",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "terreno_qualificado",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["Sim", "Não"]
+        },
+        {
+          "name": "motivo_descarte_qualificacao",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "Forma de pagamento",
+            "Valor do terreno",
+            "Geometria do terreno",
+            "Geometria do Terreno",
+            "Área líquida",
+            "Área liquida",
+            "Topografia",
+            "Infra não incidente",
+            "Infra Não incidente",
+            "Documentação / Restrição jurídica",
+            "Documentação/Restrição Juridica",
+            "VGV < R$ 50 milhões",
+            "VGV <R$50MI",
+            "ZC – 8 PAV Londrina",
+            "ZC - 8 PAV Londrina",
+            "Afastado da malha urbana",
+            "Loteamento",
+            "Fora do raio de interesse",
+            "Outros"
+          ]
+        },
+        {
+          "name": "data_envio_estudo",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "data_entrega_estudo",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "tipologia",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "link_trello",
+          "type": "url",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "data_envio_proposta",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "valor_proposta",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "valor_m2_terreno",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "formato_pagamento",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["Física", "Financeira", "Torna"]
+        },
+        {
+          "name": "ticket_medio_proprietario",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ticket_medio_blendi",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "vgv_empreendimento_blendi",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "proposta_aceita",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["Sim", "Não"]
+        },
+        {
+          "name": "motivo_descarte_proposta",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "Formato de pagamento",
+            "Aporte antes do lançamento",
+            "Aporte antes do Lançamento",
+            "Valor da proposta",
+            "Valor da Proposta",
+            "Vendido para concorrência",
+            "Vendido Concorrência",
+            "Afastado da malha urbana",
+            "Loteamento",
+            "Fora do raio de interesse",
+            "Outros"
+          ]
+        },
+        {
+          "name": "data_envio_proprietario",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "data_assinatura_contrato",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "formato_garantia_caixa",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "Marcar todos",
+            "Confissão de divida",
+            "Fiador PF",
+            "Carta fiança",
+            "Receber direto da Caixa",
+            "Seguro Garantia",
+            "Não há"
+          ]
+        },
+        {
+          "name": "percentual_vgv",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "valor_proposta_contrato",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "resumo_negocio_fechado",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "percentual_permuta",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "formato_garantia",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "valor_final_terreno",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "valor_final_m2",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "valor_final_proposta_negocio",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "data_descarte",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "fase_origem_descarte",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "motivo_descarte",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "motivo_descarte_estudo",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "Estudo inviável / Inviabilidade técnica",
+            "Potencial construtivo insuficiente",
+            "Custo de obra / infraestrutura elevado",
+            "Restrições ambientais / topográficas",
+            "Afastado da malha urbana",
+            "Loteamento",
+            "Fora do raio de interesse",
+            "Outros"
+          ]
+        },
+        {
+          "name": "motivo_descarte_contrato",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "Desistência do proprietário",
+            "Divergência em garantias",
+            "Impedimento jurídico / certidões",
+            "Condições comerciais não aceitas",
+            "Afastado da malha urbana",
+            "Loteamento",
+            "Fora do raio de interesse",
+            "Outros"
+          ]
+        },
+        {
+          "name": "estudo_aprovado",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["Sim", "Não"]
+        },
+        {
+          "name": "contrato_assinado",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["Sim", "Não"]
+        },
+        {
+          "name": "reciclado",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "reciclado_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "descartado_definitivo",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "descartado_definitivo_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "passou_reciclagem",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ciclo_reciclagem",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "historico_reciclagem",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "recuperado_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "recuperado_motivo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "condicao_negociacao",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "Aceita Permuta Financeira",
+            "Aceita Permuta Física no Local",
+            "Não aceita permuta",
+            "Exigência de Entrada",
+            "Outro"
+          ]
+        },
+        {
+          "name": "ano_fechamento",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "data_cadastro",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "data_cadastro_original",
+          "type": "date",
+          "required": false,
+          "system": false
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_terrenos_fase ON terrenos (fase)",
+        "CREATE INDEX idx_terrenos_corretor ON terrenos (corretor_nome)",
+        "CREATE INDEX idx_terrenos_created ON terrenos (created DESC)"
+      ]
+    },
+    {
+      "name": "comentarios",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != '' && user = @request.auth.id",
+        "delete": "@request.auth.id != '' && user = @request.auth.id"
+      },
+      "fields": [
+        {
+          "name": "terreno",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "terrenos"
+        },
+        {
+          "name": "user",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "conteudo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_comentarios_terreno_created ON comentarios (terreno, created DESC)"
+      ]
+    },
+    {
+      "name": "documentos",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != '' && @request.auth.role = 'admin'"
+      },
+      "fields": [
+        {
+          "name": "terreno",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "terrenos"
+        },
+        {
+          "name": "arquivo",
+          "type": "file",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": ["CREATE INDEX idx_documentos_terreno ON documentos (terreno)"]
+    },
+    {
+      "name": "historico_fases",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "terreno",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "terrenos"
+        },
+        {
+          "name": "fase_anterior",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "fase_nova",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "alterado_por",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_historico_terreno_created ON historico_fases (terreno, created DESC)"
+      ]
+    },
+    {
+      "name": "terrenos_geo",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != ''"
+      },
+      "fields": [
+        {
+          "name": "nome",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "descricao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "tipo",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["kmz", "manual", "pipeline"]
+        },
+        {
+          "name": "area_m2",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "perimetro_m",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "cor",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "centro_lat",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "centro_lng",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "geojson",
+          "type": "json",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "terreno_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "arquivo_origem",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_terrenos_geo_tipo ON terrenos_geo (tipo)",
+        "CREATE INDEX idx_terrenos_geo_terreno_id ON terrenos_geo (terreno_id)"
+      ]
+    },
+    {
+      "name": "terrenos_prospeccao",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != ''"
+      },
+      "fields": [
+        {
+          "name": "titulo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "preco",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "area_m2",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "cidade",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "estado",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "link_anuncio",
+          "type": "url",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "fonte",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "data_captura",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["disponivel", "promovido", "descartado", "ignorado"]
+        },
+        {
+          "name": "promovido_terreno_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "promovido_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "motivo_descarte",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "descartado_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "reciclado",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "reciclado_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "descartado_definitivo",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "descartado_definitivo_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "passou_reciclagem",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ciclo_reciclagem",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "historico_reciclagem",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "recuperado_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "recuperado_motivo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "link_suspeito",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "link_motivo_suspeito",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "origem_cadastro",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["automatico", "manual"]
+        },
+        {
+          "name": "observacoes",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "bairro",
+          "type": "text",
+          "required": false,
+          "system": false
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_prospeccao_cidade ON terrenos_prospeccao (cidade)",
+        "CREATE INDEX idx_prospeccao_area ON terrenos_prospeccao (area_m2)",
+        "CREATE INDEX idx_prospeccao_status ON terrenos_prospeccao (status)",
+        "CREATE INDEX `idx_prospeccao_link` ON `terrenos_prospeccao` (link_anuncio)"
+      ]
+    },
+    {
+      "name": "terrenos_prospeccao_ativa",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != ''"
+      },
+      "fields": [
+        {
+          "name": "titulo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "fase",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "Terreno Mapeado",
+            "Enviado - Parceiro",
+            "Enviado - Parceiro 2",
+            "Qualificação",
+            "Qualificado",
+            "Descartado"
+          ]
+        },
+        {
+          "name": "nome_completo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "empresa",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "telefone",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "municipio",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "area_m2",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "valor_terreno",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "valor_m2",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "link_anuncio",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "origem",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "promovido_pipeline_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "promovido_pipeline_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "observacoes",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "fase_anterior",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "reciclado",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "reciclado_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "descartado_definitivo",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "descartado_definitivo_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "motivo_descarte",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "descartado_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "passou_reciclagem",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ciclo_reciclagem",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "historico_reciclagem",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "recuperado_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "recuperado_motivo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "endereco",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "bairro",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "area_total_m2",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "data_mapeamento",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "arquivo_kmz",
+          "type": "file",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "parceiro_1_nome",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "parceiro_1_celular",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "parceiro_1_data_envio",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "parceiro_1_data_limite_retorno",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "parceiro_1_retornou",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["Sim", "Não"]
+        },
+        {
+          "name": "parceiro_1_data_retorno",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "parceiro_2_nome",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "parceiro_2_celular",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "parceiro_2_data_envio",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "parceiro_2_data_limite_retorno",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "parceiro_2_retornou",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["Sim", "Não"]
+        },
+        {
+          "name": "parceiro_2_data_retorno",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "quantidade_unidades",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "entorno_terreno",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "documentacao_completa",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["Sim", "Não"]
+        },
+        {
+          "name": "documentacao_observacoes",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "viabilidade",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "anexos",
+          "type": "file",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "terreno_qualificado",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["Sim", "Não"]
+        },
+        {
+          "name": "observacoes_terreno",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "motivo_descarte_detalhe",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "anexos_metadata",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "parceiro_que_retornou",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["parceiro_1", "parceiro_2"]
+        },
+        {
+          "name": "etiquetas",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "PROSPECÇÃO ATIVA",
+            "ZEIS",
+            "Prioridade Alta",
+            "Média Prioridade",
+            "NOVO PARCEIRO",
+            "Terreno Vendido"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_tpa_fase ON terrenos_prospeccao_ativa (fase)",
+        "CREATE INDEX idx_tpa_municipio ON terrenos_prospeccao_ativa (municipio)",
+        "CREATE INDEX idx_tpa_created ON terrenos_prospeccao_ativa (created DESC)"
+      ]
+    },
+    {
+      "name": "crm_agendas",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != ''"
+      },
+      "fields": [
+        {
+          "name": "titulo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "parceiro_nome",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "parceiro_empresa",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "parceiro_email",
+          "type": "email",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "parceiro_telefone",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "parceiro_chave",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "data_inicio",
+          "type": "date",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "data_fim",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["agendada", "realizada", "cancelada"]
+        },
+        {
+          "name": "assunto",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "local_ou_link",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "observacoes",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "origem",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["manual", "outlook"]
+        },
+        {
+          "name": "outlook_event_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "dono_agenda",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["Lucas", "Franco"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_crm_agendas_data ON crm_agendas (data_inicio DESC)",
+        "CREATE INDEX idx_crm_agendas_status ON crm_agendas (status)",
+        "CREATE INDEX idx_crm_agendas_chave ON crm_agendas (parceiro_chave)",
+        "CREATE INDEX `idx_crm_agendas_dono` ON `crm_agendas` (dono_agenda)"
+      ]
+    },
+    {
+      "name": "crm_integracoes_oauth",
+      "type": "base",
+      "apiRules": {
+        "list": null,
+        "view": null,
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "provedor",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "user_email",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "account_name",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "access_token",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "refresh_token",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "token_type",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "scope",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "expires_at",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ultima_sincronizacao",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "dono_agenda",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["Lucas", "Franco"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX `idx_crm_integracoes_prov_dono` ON `crm_integracoes_oauth` (provedor, dono_agenda)"
+      ]
+    },
+    {
+      "name": "parceiros",
+      "type": "base",
+      "apiRules": {
+        "list": "",
+        "view": "",
+        "create": "",
+        "update": "",
+        "delete": ""
+      },
+      "fields": [
+        {
+          "name": "nome",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "empresa",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "municipio",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "telefone",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "nivel",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["1", "2", "3"]
+        },
+        {
+          "name": "status_do_contato",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "Ativo",
+            "Inativo",
+            "Aguardando resposta",
+            "Sem resposta",
+            "Contato não realizado"
+          ]
+        },
+        {
+          "name": "teve_resposta",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["Sim", "Não"]
+        },
+        {
+          "name": "data_ultimo_contato",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "anotacao_ultimo_contato",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "quantidade_terrenos",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_parceiros_telefone ON parceiros (telefone)",
+        "CREATE INDEX idx_parceiros_email ON parceiros (email)",
+        "CREATE INDEX idx_parceiros_status ON parceiros (status_do_contato)",
+        "CREATE INDEX idx_parceiros_data_contato ON parceiros (data_ultimo_contato)"
+      ]
+    },
+    {
+      "name": "crm_configuracoes_alerta",
+      "type": "base",
+      "apiRules": {
+        "list": "",
+        "view": "",
+        "create": "",
+        "update": "",
+        "delete": ""
+      },
+      "fields": [
+        {
+          "name": "chave",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "destinatarios",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ultimo_envio_data",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ultimo_envio_status",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ultimo_envio_total",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": ["CREATE UNIQUE INDEX idx_crm_config_chave ON crm_configuracoes_alerta (chave)"]
+    },
+    {
+      "name": "audit_relatorio",
+      "type": "base",
+      "apiRules": {
+        "list": null,
+        "view": null,
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "resultado",
+          "type": "text",
+          "required": false,
+          "system": false
+        }
+      ],
+      "indexes": []
+    },
+    {
+      "name": "motivos_descarte",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != '' && @request.auth.role = 'admin'",
+        "update": "@request.auth.id != '' && @request.auth.role = 'admin'",
+        "delete": "@request.auth.id != '' && @request.auth.role = 'admin'"
+      },
+      "fields": [
+        {
+          "name": "nome",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "ordem",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "criado_por",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_motivos_descarte_nome ON motivos_descarte (nome)",
+        "CREATE INDEX idx_motivos_descarte_ordem ON motivos_descarte (ordem)"
+      ]
+    }
+  ]
+}

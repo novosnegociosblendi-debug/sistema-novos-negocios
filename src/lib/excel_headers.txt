@@ -1,0 +1,256 @@
+=== INFORMAÇÕES DA PLANILHA ===
+Nome da Planilha: Report
+Total de Linhas de Dados: 1792
+Total de Colunas (Cabeçalhos): 59
+
+=== CABEÇALHOS EM ORDEM (59) ===
+[1] Nome
+[2] Fase atual
+[3] Criado em
+[4] Endereço
+[5] Área Total (m²)
+[6] Nome completo
+[7] Empresa
+[8] Município do Terreno (PR)
+[9] Condição de Negociação
+[10] Primeira vez que o terreno chega para a Blendi?
+[11] Motivo para descarte
+[12] TERRENO ESTÁ QUALIFICADO?
+[13] Motivo de Descarte Qualificação
+[14] Motivo para não assinar o Contrato
+[15] Primeira vez que entrou na fase Qualificação
+[16] Última vez que saiu da fase Qualificação
+[17] Tempo total na fase Qualificação (dias)
+[18] Primeira vez que entrou na fase Negócio Fechado
+[19] Última vez que saiu da fase Negócio Fechado
+[20] Tempo total na fase Negócio Fechado (dias)
+[21] Primeira vez que entrou na fase Recebimento
+[22] Última vez que saiu da fase Recebimento
+[23] Tempo total na fase Recebimento (dias)
+[24] Primeira vez que entrou na fase Pré-Qualificação
+[25] Última vez que saiu da fase Pré-Qualificação
+[26] Tempo total na fase Pré-Qualificação (dias)
+[27] Primeira vez que entrou na fase Descarte Contrato
+[28] Última vez que saiu da fase Descarte Contrato
+[29] Tempo total na fase Descarte Contrato (dias)
+[30] Primeira vez que entrou na fase Contrato
+[31] Última vez que saiu da fase Contrato
+[32] Tempo total na fase Contrato (dias)
+[33] Primeira vez que entrou na fase Descarte Estudo de Implantação
+[34] Última vez que saiu da fase Descarte Estudo de Implantação
+[35] Tempo total na fase Descarte Estudo de Implantação (dias)
+[36] Primeira vez que entrou na fase Visita Terreno
+[37] Última vez que saiu da fase Visita Terreno
+[38] Tempo total na fase Visita Terreno (dias)
+[39] Primeira vez que entrou na fase Descarte Visita Terreno
+[40] Última vez que saiu da fase Descarte Visita Terreno
+[41] Tempo total na fase Descarte Visita Terreno (dias)
+[42] Primeira vez que entrou na fase Estudo de Implantação
+[43] Última vez que saiu da fase Estudo de Implantação
+[44] Tempo total na fase Estudo de Implantação (dias)
+[45] Primeira vez que entrou na fase Descarte Negócio
+[46] Última vez que saiu da fase Descarte Negócio
+[47] Tempo total na fase Descarte Negócio (dias)
+[48] Primeira vez que entrou na fase Desenvolvimento de Proposta
+[49] Última vez que saiu da fase Desenvolvimento de Proposta
+[50] Tempo total na fase Desenvolvimento de Proposta (dias)
+[51] Primeira vez que entrou na fase Descarte Qualificação
+[52] Última vez que saiu da fase Descarte Qualificação
+[53] Tempo total na fase Descarte Qualificação (dias)
+[54] Primeira vez que entrou na fase Descarte Pré-Qualificação
+[55] Última vez que saiu da fase Descarte Pré-Qualificação
+[56] Tempo total na fase Descarte Pré-Qualificação (dias)
+[57] Primeira vez que entrou na fase Descarte em Proposta
+[58] Última vez que saiu da fase Descarte em Proposta
+[59] Tempo total na fase Descarte em Proposta (dias)
+
+=== 3 PRIMEIRAS LINHAS DE DADOS ===
+
+--- LINHA 1 ---
+{
+  "Nome": "  Travessa Francisco Lopes Da Silva, Botiatuva - Campo Largo/PR",
+  "Fase atual": "Descarte Pré-Qualificação",
+  "Criado em": "2022-10-06 17:04:19",
+  "Endereço": "  Travessa Francisco Lopes Da Silva, Botiatuva - Campo Largo/PR",
+  "Área Total (m²)": "23555.59",
+  "Nome completo": "Ana Paula",
+  "Empresa": "Clarim Imóveis",
+  "Município do Terreno (PR)": "Campo Largo",
+  "Condição de Negociação": "",
+  "Primeira vez que o terreno chega para a Blendi?": "Sim",
+  "Motivo para descarte": "Zoneamento não permissível",
+  "TERRENO ESTÁ QUALIFICADO?": "",
+  "Motivo de Descarte Qualificação": "",
+  "Motivo para não assinar o Contrato": "",
+  "Primeira vez que entrou na fase Qualificação": "",
+  "Última vez que saiu da fase Qualificação": "",
+  "Tempo total na fase Qualificação (dias)": "",
+  "Primeira vez que entrou na fase Negócio Fechado": "",
+  "Última vez que saiu da fase Negócio Fechado": "",
+  "Tempo total na fase Negócio Fechado (dias)": "",
+  "Primeira vez que entrou na fase Recebimento": "2022-10-06 17:04:20",
+  "Última vez que saiu da fase Recebimento": "2022-10-10 08:28:54",
+  "Tempo total na fase Recebimento (dias)": "3.64206",
+  "Primeira vez que entrou na fase Pré-Qualificação": "2022-10-10 08:28:54",
+  "Última vez que saiu da fase Pré-Qualificação": "2022-10-10 10:53:00",
+  "Tempo total na fase Pré-Qualificação (dias)": "0.100069",
+  "Primeira vez que entrou na fase Descarte Contrato": "",
+  "Última vez que saiu da fase Descarte Contrato": "",
+  "Tempo total na fase Descarte Contrato (dias)": "",
+  "Primeira vez que entrou na fase Contrato": "",
+  "Última vez que saiu da fase Contrato": "",
+  "Tempo total na fase Contrato (dias)": "",
+  "Primeira vez que entrou na fase Descarte Estudo de Implantação": "",
+  "Última vez que saiu da fase Descarte Estudo de Implantação": "",
+  "Tempo total na fase Descarte Estudo de Implantação (dias)": "",
+  "Primeira vez que entrou na fase Visita Terreno": "",
+  "Última vez que saiu da fase Visita Terreno": "",
+  "Tempo total na fase Visita Terreno (dias)": "",
+  "Primeira vez que entrou na fase Descarte Visita Terreno": "",
+  "Última vez que saiu da fase Descarte Visita Terreno": "",
+  "Tempo total na fase Descarte Visita Terreno (dias)": "",
+  "Primeira vez que entrou na fase Estudo de Implantação": "",
+  "Última vez que saiu da fase Estudo de Implantação": "",
+  "Tempo total na fase Estudo de Implantação (dias)": "",
+  "Primeira vez que entrou na fase Descarte Negócio": "",
+  "Última vez que saiu da fase Descarte Negócio": "",
+  "Tempo total na fase Descarte Negócio (dias)": "",
+  "Primeira vez que entrou na fase Desenvolvimento de Proposta": "",
+  "Última vez que saiu da fase Desenvolvimento de Proposta": "",
+  "Tempo total na fase Desenvolvimento de Proposta (dias)": "",
+  "Primeira vez que entrou na fase Descarte Qualificação": "",
+  "Última vez que saiu da fase Descarte Qualificação": "",
+  "Tempo total na fase Descarte Qualificação (dias)": "",
+  "Primeira vez que entrou na fase Descarte Pré-Qualificação": "2022-10-10 10:53:01",
+  "Última vez que saiu da fase Descarte Pré-Qualificação": "",
+  "Tempo total na fase Descarte Pré-Qualificação (dias)": "1421.180822",
+  "Primeira vez que entrou na fase Descarte em Proposta": "",
+  "Última vez que saiu da fase Descarte em Proposta": "",
+  "Tempo total na fase Descarte em Proposta (dias)": ""
+}
+
+--- LINHA 2 ---
+{
+  "Nome": " Antenor Alves Souza 109",
+  "Fase atual": "Descarte Pré-Qualificação",
+  "Criado em": "2022-08-08 09:07:28",
+  "Endereço": " Antenor Alves Souza 109",
+  "Área Total (m²)": "4035.83",
+  "Nome completo": "Sabine",
+  "Empresa": "Bertazzo Imóveis",
+  "Município do Terreno (PR)": "Colombo",
+  "Condição de Negociação": "",
+  "Primeira vez que o terreno chega para a Blendi?": "Sim",
+  "Motivo para descarte": "Área do Terreno",
+  "TERRENO ESTÁ QUALIFICADO?": "",
+  "Motivo de Descarte Qualificação": "",
+  "Motivo para não assinar o Contrato": "",
+  "Primeira vez que entrou na fase Qualificação": "",
+  "Última vez que saiu da fase Qualificação": "",
+  "Tempo total na fase Qualificação (dias)": "",
+  "Primeira vez que entrou na fase Negócio Fechado": "",
+  "Última vez que saiu da fase Negócio Fechado": "",
+  "Tempo total na fase Negócio Fechado (dias)": "",
+  "Primeira vez que entrou na fase Recebimento": "2022-08-08 09:07:29",
+  "Última vez que saiu da fase Recebimento": "2022-08-08 17:06:11",
+  "Tempo total na fase Recebimento (dias)": "0.332419",
+  "Primeira vez que entrou na fase Pré-Qualificação": "2022-08-08 17:06:11",
+  "Última vez que saiu da fase Pré-Qualificação": "2022-08-10 10:17:25",
+  "Tempo total na fase Pré-Qualificação (dias)": "1.716134",
+  "Primeira vez que entrou na fase Descarte Contrato": "",
+  "Última vez que saiu da fase Descarte Contrato": "",
+  "Tempo total na fase Descarte Contrato (dias)": "",
+  "Primeira vez que entrou na fase Contrato": "",
+  "Última vez que saiu da fase Contrato": "",
+  "Tempo total na fase Contrato (dias)": "",
+  "Primeira vez que entrou na fase Descarte Estudo de Implantação": "",
+  "Última vez que saiu da fase Descarte Estudo de Implantação": "",
+  "Tempo total na fase Descarte Estudo de Implantação (dias)": "",
+  "Primeira vez que entrou na fase Visita Terreno": "",
+  "Última vez que saiu da fase Visita Terreno": "",
+  "Tempo total na fase Visita Terreno (dias)": "",
+  "Primeira vez que entrou na fase Descarte Visita Terreno": "",
+  "Última vez que saiu da fase Descarte Visita Terreno": "",
+  "Tempo total na fase Descarte Visita Terreno (dias)": "",
+  "Primeira vez que entrou na fase Estudo de Implantação": "",
+  "Última vez que saiu da fase Estudo de Implantação": "",
+  "Tempo total na fase Estudo de Implantação (dias)": "",
+  "Primeira vez que entrou na fase Descarte Negócio": "",
+  "Última vez que saiu da fase Descarte Negócio": "",
+  "Tempo total na fase Descarte Negócio (dias)": "",
+  "Primeira vez que entrou na fase Desenvolvimento de Proposta": "",
+  "Última vez que saiu da fase Desenvolvimento de Proposta": "",
+  "Tempo total na fase Desenvolvimento de Proposta (dias)": "",
+  "Primeira vez que entrou na fase Descarte Qualificação": "",
+  "Última vez que saiu da fase Descarte Qualificação": "",
+  "Tempo total na fase Descarte Qualificação (dias)": "",
+  "Primeira vez que entrou na fase Descarte Pré-Qualificação": "2022-08-10 10:17:25",
+  "Última vez que saiu da fase Descarte Pré-Qualificação": "",
+  "Tempo total na fase Descarte Pré-Qualificação (dias)": "1482.205532",
+  "Primeira vez que entrou na fase Descarte em Proposta": "",
+  "Última vez que saiu da fase Descarte em Proposta": "",
+  "Tempo total na fase Descarte em Proposta (dias)": ""
+}
+
+--- LINHA 3 ---
+{
+  "Nome": " AVENIDA DEPUTADO CEZAR SILVESTRI - +Inf., NP: 3620",
+  "Fase atual": "Descarte Pré-Qualificação",
+  "Criado em": "2025-10-02 13:33:32",
+  "Endereço": " AVENIDA DEPUTADO CEZAR SILVESTRI - +Inf., NP: 3620",
+  "Área Total (m²)": "173337",
+  "Nome completo": "IVAN HENRIQUE SEGURO",
+  "Empresa": "REDE REAL IMÓVEIS",
+  "Município do Terreno (PR)": "Guarapuava",
+  "Condição de Negociação": "Aceita Permuta Financeira, Aceita Permuta Física no Local",
+  "Primeira vez que o terreno chega para a Blendi?": "Sim",
+  "Motivo para descarte": "Fora da Área de Atuação",
+  "TERRENO ESTÁ QUALIFICADO?": "",
+  "Motivo de Descarte Qualificação": "",
+  "Motivo para não assinar o Contrato": "",
+  "Primeira vez que entrou na fase Qualificação": "",
+  "Última vez que saiu da fase Qualificação": "",
+  "Tempo total na fase Qualificação (dias)": "",
+  "Primeira vez que entrou na fase Negócio Fechado": "",
+  "Última vez que saiu da fase Negócio Fechado": "",
+  "Tempo total na fase Negócio Fechado (dias)": "",
+  "Primeira vez que entrou na fase Recebimento": "2025-10-02 13:33:33",
+  "Última vez que saiu da fase Recebimento": "2025-10-28 15:25:38",
+  "Tempo total na fase Recebimento (dias)": "26.077836",
+  "Primeira vez que entrou na fase Pré-Qualificação": "2025-10-28 15:25:39",
+  "Última vez que saiu da fase Pré-Qualificação": "2025-10-28 15:29:01",
+  "Tempo total na fase Pré-Qualificação (dias)": "0.002338",
+  "Primeira vez que entrou na fase Descarte Contrato": "",
+  "Última vez que saiu da fase Descarte Contrato": "",
+  "Tempo total na fase Descarte Contrato (dias)": "",
+  "Primeira vez que entrou na fase Contrato": "",
+  "Última vez que saiu da fase Contrato": "",
+  "Tempo total na fase Contrato (dias)": "",
+  "Primeira vez que entrou na fase Descarte Estudo de Implantação": "",
+  "Última vez que saiu da fase Descarte Estudo de Implantação": "",
+  "Tempo total na fase Descarte Estudo de Implantação (dias)": "",
+  "Primeira vez que entrou na fase Visita Terreno": "",
+  "Última vez que saiu da fase Visita Terreno": "",
+  "Tempo total na fase Visita Terreno (dias)": "",
+  "Primeira vez que entrou na fase Descarte Visita Terreno": "",
+  "Última vez que saiu da fase Descarte Visita Terreno": "",
+  "Tempo total na fase Descarte Visita Terreno (dias)": "",
+  "Primeira vez que entrou na fase Estudo de Implantação": "",
+  "Última vez que saiu da fase Estudo de Implantação": "",
+  "Tempo total na fase Estudo de Implantação (dias)": "",
+  "Primeira vez que entrou na fase Descarte Negócio": "",
+  "Última vez que saiu da fase Descarte Negócio": "",
+  "Tempo total na fase Descarte Negócio (dias)": "",
+  "Primeira vez que entrou na fase Desenvolvimento de Proposta": "",
+  "Última vez que saiu da fase Desenvolvimento de Proposta": "",
+  "Tempo total na fase Desenvolvimento de Proposta (dias)": "",
+  "Primeira vez que entrou na fase Descarte Qualificação": "",
+  "Última vez que saiu da fase Descarte Qualificação": "",
+  "Tempo total na fase Descarte Qualificação (dias)": "",
+  "Primeira vez que entrou na fase Descarte Pré-Qualificação": "2025-10-28 15:29:01",
+  "Última vez que saiu da fase Descarte Pré-Qualificação": "",
+  "Tempo total na fase Descarte Pré-Qualificação (dias)": "306.989144",
+  "Primeira vez que entrou na fase Descarte em Proposta": "",
+  "Última vez que saiu da fase Descarte em Proposta": "",
+  "Tempo total na fase Descarte em Proposta (dias)": ""
+}

@@ -1,0 +1,15 @@
+# Dependências
+node_modules/
+
+# Ambiente / segredos — NUNCA versionar
+.env
+.env.local
+.env.*.local
+
+# Builds
+dist/
+dev-dist/
+
+# Logs
+*.log
+prebuild-carga-log.txt

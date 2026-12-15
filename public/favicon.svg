@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- Fundo branco suave arredondado -->
+  <rect width="64" height="64" rx="16" fill="#FFFFFF" />
+  <rect width="62" height="62" x="1" y="1" rx="15" stroke="#E2E8F0" stroke-width="1" />
+  
+  <!-- Símbolo da marca Blendi: folhas sobrepostas verde-limão e verde médio -->
+  <g transform="translate(18, 10) scale(0.35)">
+    <!-- Folha superior verde-limão (#A2CD1C) -->
+    <path
+      d="M 5 0 C 45 0, 75 25, 75 65 C 75 105, 45 130, 5 130 Z"
+      fill="#A2CD1C"
+    />
+    <!-- Folha inferior verde médio (#41B328) -->
+    <path
+      d="M 5 35 C 45 35, 75 60, 75 100 C 75 140, 45 165, 5 165 Z"
+      fill="#4CAF50"
+    />
+    <!-- Interseção -->
+    <path
+      d="M 5 35 C 45 35, 75 60, 75 65 C 75 105, 45 130, 5 130 Z"
+      fill="#78A81E"
+    />
+  </g>
+</svg>

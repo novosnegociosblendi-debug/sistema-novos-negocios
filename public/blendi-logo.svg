@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 220" fill="none">
+  <!-- Símbolo Blendi: Folha / Forma B com duas folhas sobrepostas -->
+  <g id="symbol" transform="translate(40, 30)">
+    <!-- Folha superior verde-limão (#A2CD1C) -->
+    <!-- Formato: topo e direita arredondados, canto inferior esquerdo/ponta -->
+    <path
+      d="M 5 0 C 45 0, 75 25, 75 65 C 75 105, 45 130, 5 130 C 5 130, 5 130, 5 130 C 5 70, 5 30, 5 0 Z"
+      fill="#A2CD1C"
+    />
+    <!-- Folha inferior verde médio (#41B328) -->
+    <path
+      d="M 5 35 C 45 35, 75 60, 75 100 C 75 140, 45 165, 5 165 C 5 165, 5 165, 5 165 C 5 105, 5 65, 5 35 Z"
+      fill="#41B328"
+    />
+    <!-- Área de interseção/sobreposição mais escura translúcida -->
+    <path
+      d="M 5 35 C 45 35, 75 60, 75 65 C 75 105, 45 130, 5 130 Z"
+      fill="#78A81E"
+    />
+  </g>
+  <!-- Texto "BLENDI" escuro (#2C2C2C) -->
+  <text
+    x="145"
+    y="125"
+    font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    font-size="88"
+    font-weight="900"
+    letter-spacing="1.5"
+    fill="#2B2D2F"
+  >BLENDI</text>
+  <!-- Texto "EMPREENDIMENTOS" subtítulo (#6F7378) -->
+  <text
+    x="147"
+    y="160"
+    font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    font-size="24"
+    font-weight="500"
+    letter-spacing="5"
+    fill="#707478"
+  >EMPREENDIMENTOS</text>
+</svg>

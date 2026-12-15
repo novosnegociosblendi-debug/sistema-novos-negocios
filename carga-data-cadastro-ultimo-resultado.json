@@ -1,0 +1,79 @@
+{
+  "agregado": {
+    "updated": 1784,
+    "jaOk": 0,
+    "semMatch": 1,
+    "ambiguos": 82,
+    "recicladosPreservados": 1,
+    "recicladosRevertidos": 0,
+    "errorsCount": 0
+  },
+  "distribuicaoAnos": [
+    {
+      "ano": "2021",
+      "total": 385
+    },
+    {
+      "ano": "2022",
+      "total": 92
+    },
+    {
+      "ano": "2023",
+      "total": 337
+    },
+    {
+      "ano": "2024",
+      "total": 476
+    },
+    {
+      "ano": "2025",
+      "total": 296
+    },
+    {
+      "ano": "2026",
+      "total": 200
+    }
+  ],
+  "diagnostico": {
+    "sheetName": "Report",
+    "headers": [
+      "Endereço Completo",
+      "Fase atual",
+      "Criado em",
+      "Área Total (m²)",
+      "Nome completo do corretor",
+      "Empresa",
+      "Cidade",
+      "Condição de Negociação",
+      "Motivo para descarte",
+      "E-mail",
+      "Telefone / Celular do parceiro",
+      "Valor do Terreno"
+    ],
+    "amostraLinha1": {
+      "Endereço Completo": "  Travessa Francisco Lopes Da Silva, Botiatuva - Campo Largo/PR",
+      "Fase atual": "Descarte Pré-Qualificação",
+      "Criado em": 44840.71133032408,
+      "Área Total (m²)": 23555.59,
+      "Nome completo do corretor": "Ana Paula",
+      "Empresa": "Clarim Imóveis",
+      "Cidade": "Campo Largo",
+      "Condição de Negociação": "",
+      "Motivo para descarte": "Zoneamento não permissível",
+      "E-mail": "anapaula@clarim.com.br",
+      "Telefone / Celular do parceiro": "+55 41 99218-6776",
+      "Valor do Terreno": 2500000
+    },
+    "linhas": 1786,
+    "comDataLegivel": 1785,
+    "semMatchMotivos": {
+      "data ilegível na planilha": 1
+    },
+    "semMatchDetalhesAmostra": [
+      {
+        "endereco": "AVENIDA DOUTOR GASTÃO VIDIGAL. 2355",
+        "motivo": "data ilegível na planilha"
+      }
+    ]
+  }
+}

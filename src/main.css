@@ -1,0 +1,58 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 101 44% 45%; /* #5DB334 verde da marca Blendi */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 100 25% 96%;
+    --secondary-foreground: 222 47% 11%;
+    --muted: 210 20% 97%;
+    --muted-foreground: 215 16% 47%;
+    --accent: 101 35% 95%;
+    --accent-foreground: 101 60% 25%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+    --ring: 101 44% 45%;
+    --radius: 0.65rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+  html {
+    font-family: 'Inter', sans-serif;
+  }
+  body {
+    @apply m-0 min-w-[320px] bg-background text-foreground antialiased;
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+  }
+  .kanban-grid {
+    grid-template-columns: repeat(var(--kanban-cols, 8), minmax(285px, 285px));
+  }
+  .field-label {
+    @apply mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-500;
+  }
+}
+
+@media (max-width: 640px) {
+  .kanban-grid {
+    grid-template-columns: minmax(280px, calc(100vw - 40px));
+  }
+}

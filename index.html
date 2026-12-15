@@ -1,125 +1,32 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<title>Sistema Novos Negócios · Blendi</title>
-<script>(function(){var p="sistema";try{p=localStorage.getItem("blendi-tema")||"sistema";}catch(e){}var d=p==="escuro"||(p==="sistema"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",d?"dark":"light");})();</script>
-<style>
-@font-face{font-family:"Muli";src:url("assets/fonts/Muli-Light.woff2") format("woff2");font-weight:300;font-display:swap}
-@font-face{font-family:"Muli";src:url("assets/fonts/Muli-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:"Muli";src:url("assets/fonts/Muli-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
-@font-face{font-family:"Muli";src:url("assets/fonts/Muli-ExtraBold.woff2") format("woff2");font-weight:800;font-display:swap}
-@font-face{font-family:"Muli";src:url("assets/fonts/Muli-Black.woff2") format("woff2");font-weight:900;font-display:swap}
+<!-- HTML template for the frontend react app: https://developer.mozilla.org/en-US/docs/Web/HTML -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="apple-mobile-web-app-title" content="Blendi Terrenos" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Blendi Gestão de Terrenos</title>
+    <meta name="description" content="Sistema de gestão de terrenos — pipeline de recebimento a contrato" />
+    <meta name="theme-color" content="#4CAF50" />
+    <meta name="author" content="Blendi Empreendimentos" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <meta property="og:title" content="Blendi Gestão de Terrenos" />
+    <meta property="og:description" content="Sistema de gestão de terrenos — pipeline de recebimento a contrato" />
+    <meta property="og:image" content="/og-image.png" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  </head>
 
-:root{
-  --verde-escuro:#0a6821; --verde-medio:#51ae32; --verde-claro:#95c11e; --limao:#c7d300; --grafite:#3c3c3b;
-  --bg:#f3f5f7; --surface:#ffffff; --ink:#3c3c3b; --line:#dbdcdb;
-  --accent:#0a6821; --note-w:300;
-  /* Futuru é fonte proprietária e não vai para o repositório público; títulos usam Muli 900 em caixa alta */
-  --fonte-titulo:"Futuru","Muli","Mulish",sans-serif;
-  --fonte-texto:"Muli","Mulish",Calibri,"Segoe UI",sans-serif;
-}
-html[data-theme="dark"]{--bg:#10181e; --surface:rgba(60,60,59,.45); --ink:#ffffff; --line:#3c3c3b; --accent:#c7d300; --note-w:400; color-scheme:dark}
-*{box-sizing:border-box}
-html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font-family:var(--fonte-texto);font-size:15px;line-height:1.55}
-.wrap{max-width:1180px;margin:0 auto;padding:24px 16px 40px;display:flex;flex-direction:column;gap:20px}
-a{color:var(--accent)}
-:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.titulo{font-family:var(--fonte-titulo);font-weight:900;text-transform:uppercase;letter-spacing:.01em;line-height:1.02}
-
-/* Faixa de identidade */
-.hero{position:relative;overflow:hidden;background:linear-gradient(110deg,#0a6821 0%,#0a6821 30%,#51ae32 100%);color:#ffffff;border-radius:16px;padding:22px 26px 30px}
-.hero>*{position:relative}
-.hero .marca-dagua{position:absolute;right:-20px;top:-18%;height:150%;width:auto;color:#0a6821;opacity:.9;pointer-events:none}
-.brand{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:30px}
-.logo-branco{display:block;width:170px;height:auto}
-.eyebrow{margin:0 0 6px;font-size:12px;font-weight:700;color:#c7d300;text-transform:uppercase;letter-spacing:.14em}
-.hero h1{margin:0 0 10px;font-size:44px;text-wrap:balance}
-.hero .resumo{margin:0;max-width:60ch}
-@media (min-width:901px){.hero h1,.hero .resumo{max-width:calc(100% - 260px)}}
-@media (max-width:900px){.hero h1{font-size:32px}.hero .marca-dagua{height:70%;right:-50px;top:-24px;opacity:.6}.logo-branco{width:150px}}
-.tema{display:flex;border:1px solid rgba(255,255,255,.85);border-radius:999px;overflow:hidden;background:rgba(10,104,33,.6)}
-.tema button{font:inherit;font-size:13px;font-weight:700;color:#ffffff;background:transparent;border:0;padding:8px 14px;min-height:44px;cursor:pointer}
-.tema button[aria-checked="true"]{background:#c7d300;color:#3c3c3b}
-.tema button:focus-visible{outline:3px solid #ffffff;outline-offset:-3px}
-
-/* Seções */
-.sec{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.sec-head{display:flex;align-items:center;gap:10px;padding:16px 18px 6px}
-.sec-head::before{content:"";width:28px;height:12px;border-radius:999px;background:linear-gradient(90deg,#0a6821,#c7d300);flex:none}
-.sec-head h2{margin:0;font-size:20px;font-weight:800}
-.sec-body{padding:10px 18px 18px}
-.sec-body p{margin:0 0 8px}
-.estado{font-weight:700}
-
-/* Rodapé institucional */
-footer{background:#3c3c3b;color:#ffffff;border-radius:16px;padding:26px 24px 20px;position:relative;overflow:hidden;font-size:14px}
-footer::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:linear-gradient(90deg,#c7d300,#95c11e,#51ae32,#0a6821)}
-.inst{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center;padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid rgba(255,255,255,.18)}
-.inst img{width:150px;height:auto}
-footer address{font-style:normal;line-height:1.6}
-footer a{color:#c7d300;font-weight:700}
-footer a:focus-visible{outline-color:#ffffff}
-footer p{margin:0 0 6px}
-
-@media print{
-  @page{size:A4;margin:12mm}
-  :root,html[data-theme]{--bg:#ffffff;--surface:#ffffff;--ink:#3c3c3b;--line:#dbdcdb;--accent:#0a6821;color-scheme:light}
-  .tema{display:none}
-}
-</style>
-</head>
-<body>
-<div class="wrap">
-  <header class="hero">
-    <svg class="marca-dagua" viewBox="41.58 35.8 24.26 36.4" aria-hidden="true" focusable="false"><path fill="currentColor" d="M 65.835938 47.9375 C 65.835938 50.148438 65.242188 52.214844 64.207031 54.003906 C 62.117188 50.378906 58.195312 47.9375 53.703125 47.9375 C 49.214844 47.9375 45.296875 50.378906 43.199219 54.003906 C 42.167969 52.214844 41.578125 50.148438 41.578125 47.9375 L 41.578125 35.804688 L 53.703125 35.804688 C 60.40625 35.804688 65.835938 41.238281 65.835938 47.9375 "/><path fill="currentColor" d="M 65.835938 60.0625 C 65.835938 66.761719 60.40625 72.195312 53.703125 72.195312 C 47.425781 72.195312 42.269531 67.425781 41.640625 61.320312 C 41.597656 60.90625 41.578125 60.484375 41.578125 60.0625 C 41.578125 57.851562 42.167969 55.785156 43.199219 54 C 45.296875 57.625 49.214844 60.0625 53.703125 60.0625 C 58.195312 60.0625 62.117188 57.625 64.207031 54 C 65.242188 55.785156 65.835938 57.851562 65.835938 60.0625 "/><path fill="currentColor" d="M 64.210938 54 C 62.113281 57.625 58.195312 60.0625 53.707031 60.0625 C 49.214844 60.0625 45.296875 57.625 43.199219 54 C 45.296875 50.378906 49.214844 47.9375 53.707031 47.9375 C 58.195312 47.9375 62.113281 50.378906 64.210938 54 "/></svg>
-    <div class="brand">
-      <img class="logo-branco" src="assets/logos/logo-blendi-tipografia-branca.svg" alt="Blendi Empreendimentos">
-      <div class="tema" role="radiogroup" aria-label="Tema da página">
-        <button type="button" role="radio" aria-checked="false" data-tema="claro">Claro</button>
-        <button type="button" role="radio" aria-checked="false" data-tema="escuro">Escuro</button>
-        <button type="button" role="radio" aria-checked="true" data-tema="sistema">Sistema</button>
-      </div>
-    </div>
-    <p class="eyebrow">Blendi · Novos Negócios</p>
-    <h1 class="titulo">Sistema Novos Negócios</h1>
-    <p class="resumo">Página inicial do sistema. Projeto em fase inicial.</p>
-  </header>
-
-  <section class="sec">
-    <div class="sec-head"><h2 class="titulo">Status do projeto</h2></div>
-    <div class="sec-body">
-      <p><span class="estado">● Em construção.</span> As funcionalidades serão adicionadas nas próximas versões.</p>
-    </div>
-  </section>
-
-  <footer>
-    <div class="inst">
-      <img src="assets/logos/logo-blendi-tipografia-branca.svg" alt="Blendi Empreendimentos">
-      <address><b>Sede Corporativa</b> · Av. Sete de Setembro, 4979 · Água Verde · Curitiba/PR<br><a href="https://www.blendi.com.br" target="_blank" rel="noopener">www.blendi.com.br</a> · contato@blendi.com.br · @blendiempreendimentos</address>
-    </div>
-    <p><strong>Uso interno.</strong> O conteúdo é da Blendi e não deve ser compartilhado fora da empresa sem autorização.</p>
-    <p>Versão inicial criada em 15/12/2026.</p>
-  </footer>
-</div>
-<script>
-(function(){
-  var KEY="blendi-tema";
-  function ler(){try{return localStorage.getItem(KEY)||"sistema";}catch(e){return "sistema";}}
-  function efetivo(p){if(p==="escuro")return "dark";if(p==="claro")return "light";return (window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";}
-  function aplicar(p){
-    document.documentElement.setAttribute("data-theme",efetivo(p));
-    [].forEach.call(document.querySelectorAll(".tema button"),function(b){b.setAttribute("aria-checked",b.getAttribute("data-tema")===p?"true":"false");});
-  }
-  [].forEach.call(document.querySelectorAll(".tema button"),function(b){
-    b.addEventListener("click",function(){var p=b.getAttribute("data-tema");try{localStorage.setItem(KEY,p);}catch(e){}aplicar(p);});
-  });
-  if(window.matchMedia){var mq=matchMedia("(prefers-color-scheme: dark)");var f=function(){if(ler()==="sistema")aplicar("sistema");};if(mq.addEventListener)mq.addEventListener("change",f);else if(mq.addListener)mq.addListener(f);}
-  aplicar(ler());
-})();
-</script>
-</body>
+  <body>
+    <div id="root"></div>
+    <!-- @skip-protected: Do not remove. Required for app features. -->
+    <script src="https://goskip.dev/skip.js"></script>
+    <!-- @skip-protected: Do not remove. App entrypoint. -->
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>
