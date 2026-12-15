@@ -1,10 +1,8 @@
 import { useEffect, useRef } from 'react'
-import type { RecordModel, RecordSubscription } from 'pocketbase'
-
-import pb from '@/lib/pocketbase/client'
+import pb, { type RecordModel, type RecordSubscription } from '@/lib/pocketbase/client'
 
 /**
- * Hook for real-time subscriptions to a PocketBase collection.
+ * Hook for real-time subscriptions to a table (Supabase Realtime).
  * ALWAYS use this hook instead of subscribing inline.
  * Uses the per-listener UnsubscribeFunc so multiple components
  * can safely subscribe to the same collection without conflicts.
@@ -27,8 +25,8 @@ export function useRealtime<TRecord extends RecordModel = RecordModel>(
     let unsubscribeFn: (() => Promise<void>) | undefined
     let cancelled = false
 
-    pb.collection<TRecord>(collectionName)
-      .subscribe('*', (e) => {
+    pb.collection(collectionName)
+      .subscribe<TRecord>('*', (e) => {
         callbackRef.current(e)
       })
       .then((fn) => {

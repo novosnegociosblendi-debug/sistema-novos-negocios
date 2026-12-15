@@ -16,6 +16,7 @@ import CrmCorretores from '@/pages/CrmCorretores'
 import Usuarios from '@/pages/Usuarios'
 import { isCurrentUserAdmin } from '@/services/usuarios'
 import { Toaster } from '@/components/ui/toaster'
+import ArquivoRedirect from '@/pages/ArquivoRedirect'
 
 function ProtectedLayout() {
   const location = useLocation()
@@ -47,6 +48,7 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/arquivo/:tabela/:id/:nome" element={<ArquivoRedirect />} />
         <Route path="/publico" element={<Publico />} />
         <Route path="/public/recebimento" element={<Publico />} />
         <Route element={<ProtectedLayout />}>

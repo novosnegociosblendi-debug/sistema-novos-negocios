@@ -1479,7 +1479,6 @@ export default function TerrenoSheet({ terreno, open, onOpenChange, onUpdated, o
                                 href={urlDocumento(doc, arquivo)}
                                 target="_blank"
                                 rel="noreferrer"
-                                download
                                 className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-emerald-700"
                                 aria-label={`Baixar ${arquivo}`}
                               >

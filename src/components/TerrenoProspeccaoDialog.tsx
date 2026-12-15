@@ -1705,7 +1705,6 @@ export default function TerrenoProspeccaoDialog({
                                   href={downloadUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  download
                                 >
                                   <Download className="size-3.5" />
                                   <span className="hidden sm:inline">Baixar / Ver</span>
