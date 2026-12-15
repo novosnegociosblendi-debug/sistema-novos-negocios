@@ -337,8 +337,10 @@ async function expandir<T>(colecao: string, itens: T[], expand?: string): Promis
     const lista = itens as unknown as RecordModel[]
     const ids = [...new Set(lista.map((i) => i[nome]).filter(Boolean))]
     if (!ids.length) continue
-    const tabelaRef = ref === 'users' ? 'usuarios_nomes' : tabelaDe(ref)
-    const { data } = await supabase.from(tabelaRef).select('*').in('id', ids)
+    const { data } =
+      ref === 'users'
+        ? await supabase.rpc('nomes_usuarios', { ids })
+        : await supabase.from(tabelaDe(ref)).select('*').in('id', ids)
     const porId = new Map((data || []).map((r: RecordModel) => [r.id, normalizarSaida(ref, r)]))
     for (const item of lista) {
       const alvo = porId.get(item[nome])
