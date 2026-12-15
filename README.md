@@ -1,131 +1,63 @@
-# Projeto Criado com o Skip
+# Blendi · Gestão de Terrenos
 
-Este projeto foi criado de ponta a ponta com o [Skip](https://goskip.dev).
+Sistema de Novos Negócios da Blendi Empreendimentos: pipeline de terrenos, prospecção ativa e web, reciclagem, parceiros, CRM de corretores e mapa.
 
-## 🚀 Stack Tecnológica
+**Arquitetura (sem Skip):**
 
-- **React 19** - Biblioteca JavaScript para construção de interfaces
-- **Vite** - Build tool extremamente rápida
-- **TypeScript** - Superset tipado do JavaScript
-- **Shadcn UI** - Componentes reutilizáveis e acessíveis
-- **Tailwind CSS** - Framework CSS utility-first
-- **React Router** - Roteamento para aplicações React
-- **React Hook Form** - Gerenciamento de formulários performático
-- **Zod** - Validação de schemas TypeScript-first
-- **Recharts** - Biblioteca de gráficos para React
+| Parte | Onde roda | Pasta |
+|---|---|---|
+| Telas (React + Vite) | Netlify | `src/` |
+| Banco, login e anexos | Supabase (Postgres, Auth, Storage) | `supabase/migrations/` |
+| Rotas de servidor | Netlify Functions | `netlify/functions/` |
 
-## 📋 Pré-requisitos
+## Primeira configuração
 
-- Node.js 18+
-- npm
+### 1. Supabase
+1. Crie um projeto em supabase.com (região São Paulo).
+2. Aplique os arquivos de `supabase/migrations/` **em ordem** no **SQL Editor**, ou rode `supabase db push` pela CLI.
+3. Em **Authentication → Sign In / Providers**, desligue **Allow new users to sign up**. Os usuários são criados pelo administrador na tela **Usuários**.
 
-## 🔧 Instalação
+### 2. Netlify
+Em **Site configuration → Environment variables**, cadastre as variáveis abaixo. Os valores ficam em **Supabase → Project Settings → API**.
 
-```bash
-npm install
-```
+| Variável | Valor |
+|---|---|
+| `VITE_SUPABASE_URL` | Project URL |
+| `VITE_SUPABASE_ANON_KEY` | chave `anon` / publishable |
+| `SUPABASE_URL` | Project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | chave `service_role` (**secreta**) |
 
-## 💻 Scripts Disponíveis
+O build já está configurado no `netlify.toml`. Depois de cadastrar as variáveis, rode um novo deploy.
 
-### Desenvolvimento
+### 3. Dados do Skip
+1. No painel do PocketBase do Skip, gere e baixe um backup em **Settings → Backups**. O arquivo é um `.zip`.
+2. Descompacte o arquivo e rode:
+   ```bash
+   node scripts/importar-backup-skip.mjs <pasta-do-backup> --simular   # confere, sem gravar
+   SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node scripts/importar-backup-skip.mjs <pasta-do-backup>
+   ```
+   Os usuários continuam com a mesma senha. Os IDs dos registros e os anexos são preservados.
 
-```bash
-# Iniciar servidor de desenvolvimento
-npm start
-# ou
-npm run dev
-```
-
-Abre a aplicação em modo de desenvolvimento em [http://localhost:5173](http://localhost:5173).
-
-### Build
-
-```bash
-# Build para produção
-npm run build
-
-# Build para desenvolvimento
-npm run build:dev
-```
-
-Gera os arquivos otimizados para produção na pasta `dist/`.
-
-### Preview
+## Desenvolvimento
 
 ```bash
-# Visualizar build de produção localmente
-npm run preview
+pnpm install
+cp var_ambiente.example .env.local   # preencha VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY
+pnpm dev
+pnpm test
 ```
 
-Permite visualizar a build de produção localmente antes do deploy.
+## Situação da migração do Skip
 
-### Linting e Formatação
+✓ **Já migrado:** banco, login, permissões, anexos, histórico de fases, descarte automático, promoção Prospecção Ativa → Pipeline, promoção Prospecção Web → Pipeline, exclusão de terreno e administração de usuários (criar, ativar/desativar, redefinir senha).
 
-```bash
-# Executar linter
-npm run lint
+**Removido:** análise e busca com IA do Skip. A busca agora é por texto (título, endereço, cidade, corretor, descrição).
 
-# Executar linter e corrigir problemas automaticamente
-npm run lint:fix
+⚠ **Ainda em migração:** essas funções respondem "em migração" até serem portadas para Netlify Functions. A pasta `pocketbase/` guarda o código antigo como referência.
+- Integração com Outlook (CRM)
+- Varredura diária de anúncios (Prospecção Web)
+- Alerta de inatividade por e-mail
+- Auditoria de links
 
-# Formatar código com Oxfmt
-npm run format
-```
-
-## 📁 Estrutura do Projeto
-
-```
-.
-├── src/              # Código fonte da aplicação
-├── public/           # Arquivos estáticos
-├── dist/             # Build de produção (gerado)
-├── node_modules/     # Dependências (gerado)
-└── package.json      # Configurações e dependências do projeto
-```
-
-## 🎨 Componentes UI
-
-Este template inclui uma biblioteca completa de componentes Shadcn UI baseados em Radix UI:
-
-- Accordion
-- Alert Dialog
-- Avatar
-- Button
-- Checkbox
-- Dialog
-- Dropdown Menu
-- Form
-- Input
-- Label
-- Select
-- Switch
-- Tabs
-- Toast
-- Tooltip
-- E muito mais...
-
-## 📝 Ferramentas de Qualidade de Código
-
-- **TypeScript**: Tipagem estática
-- **Oxlint**: Linter extremamente rápido
-- **Oxfmt**: Formatação automática de código
-
-## 🔄 Workflow de Desenvolvimento
-
-1. Instale as dependências: `npm install`
-2. Inicie o servidor de desenvolvimento: `npm start`
-3. Faça suas alterações
-4. Verifique o código: `npm run lint`
-5. Formate o código: `npm run format`
-6. Crie a build: `npm run build`
-7. Visualize a build: `npm run preview`
-
-## 📦 Build e Deploy
-
-Para criar uma build otimizada para produção:
-
-```bash
-npm run build
-```
-
-Os arquivos otimizados serão gerados na pasta `dist/` e estarão prontos para deploy.
+---
+Uso interno. O conteúdo é da Blendi e não deve ser compartilhado fora da empresa sem autorização.

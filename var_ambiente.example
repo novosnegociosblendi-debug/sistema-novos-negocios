@@ -1,6 +1,15 @@
-# Exemplo de variáveis de ambiente — os VALORES não vão para o repositório.
-# Os segredos reais são cadastrados no painel de segredos/variáveis de ambiente do
-# backend (Skip Cloud) e lidos nos hooks pb_hooks via $os.getenv.
-VITE_POCKETBASE_URL=
+# Variáveis de ambiente — os VALORES não vão para o repositório.
+# Cadastre em: Netlify → Site configuration → Environment variables.
+# Valores em: Supabase → Project Settings → API.
+
+# Usadas pelo navegador (públicas por natureza; a segurança vem das regras RLS do banco)
+VITE_SUPABASE_URL=
+VITE_SUPABASE_ANON_KEY=
+
+# Usadas só pelas Netlify Functions (SECRETAS — nunca com prefixo VITE_)
+SUPABASE_URL=
+SUPABASE_SERVICE_ROLE_KEY=
+
+# Integração Outlook (CRM) — será usada quando a função for migrada
 MS_GRAPH_CLIENT_ID=
 MS_GRAPH_CLIENT_SECRET=

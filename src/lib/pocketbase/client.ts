@@ -693,6 +693,7 @@ class ClienteBlendi {
     // rotas que agora rodam direto no Supabase
     if (caminho.startsWith('/backend/v1/search/terrenos')) return buscarTerrenosTexto(opcoes.body) as Promise<T>
     if (caminho.startsWith('/backend/v1/terrenos/excluir')) return excluirTerrenoCompleto(opcoes.body) as Promise<T>
+    if (caminho.startsWith('/backend/v1/prospeccao/promover')) return promoverProspeccaoWeb(opcoes.body) as Promise<T>
 
     const { data } = await supabase.auth.getSession()
     const corpo =
@@ -765,6 +766,66 @@ async function excluirTerrenoCompleto(body: unknown) {
   erroSupabase(error)
   if (!count) throw new ClientResponseError(403, 'Apenas administradores podem excluir terrenos.')
   return { ok: true }
+}
+
+/** Prospecção Web → Pipeline (era pocketbase/hooks/prospeccao_promover.js) */
+async function promoverProspeccaoWeb(body: unknown) {
+  const { prospeccao_id: id } = lerCorpo(body) as { prospeccao_id?: string }
+  if (!id) throw new ClientResponseError(400, 'prospeccao_id é obrigatório')
+  const prospeccoes = pb.collection('terrenos_prospeccao')
+  const terrenos = pb.collection('terrenos')
+  const rec = await prospeccoes.getOne<RecordModel>(id)
+  const hoje = new Date().toISOString().slice(0, 10)
+
+  if (rec.promovido_terreno_id) {
+    try {
+      const existente = await terrenos.getOne<RecordModel>(rec.promovido_terreno_id)
+      return { success: true, terreno_id: existente.id, titulo: existente.titulo, mensagem: 'Terreno já havia sido promovido para o Pipeline Principal' }
+    } catch {
+      /* vínculo antigo quebrado: segue */
+    }
+  }
+
+  const titulo = String(rec.titulo || 'Terreno Prospectado').trim()
+  const marcarPromovido = (terrenoId: string) =>
+    prospeccoes.update(id, { status: 'promovido', promovido_terreno_id: terrenoId, promovido_em: hoje })
+
+  const duplicado = await terrenos.getList<RecordModel>(1, 1, {
+    filter: pb.filter("origem_lead = 'Prospecção Web' && titulo = {:titulo}", { titulo }),
+    sort: '-created',
+  })
+  if (duplicado.items.length) {
+    const achado = duplicado.items[0]
+    await marcarPromovido(achado.id)
+    return { success: true, terreno_id: achado.id, titulo: achado.titulo, mensagem: 'Terreno já existente no Pipeline Principal reaproveitado sem duplicação' }
+  }
+
+  const preco = Number(rec.preco) || 0
+  const area = Number(rec.area_m2) || 0
+  const cidade = String(rec.cidade || 'Londrina').trim()
+  const estado = String(rec.estado || 'PR').trim()
+  const link = String(rec.link_anuncio || '').trim()
+  const fonte = String(rec.fonte || 'Prospecção Web').trim()
+  const novo = await terrenos.create<RecordModel>({
+    titulo,
+    corretor_nome: fonte || 'Prospecção Web',
+    corretor_empresa: fonte,
+    endereco: cidade + (estado ? ' - ' + estado : '') + (link ? ' (Anúncio: ' + link + ')' : ''),
+    fase: 'Recebimento',
+    prioridade: 'Média',
+    cidade,
+    estado,
+    area_parana: estado.toUpperCase() === 'PR',
+    origem_lead: 'Prospecção Web',
+    area_m2: area > 0 ? area : null,
+    preco: preco > 0 ? preco : null,
+    valor_m2_terreno: area > 0 && preco > 0 ? Number((preco / area).toFixed(2)) : null,
+    descricao: `Promovido da Prospecção Web (${fonte})` + (link ? '\nLink original: ' + link : ''),
+    observacao: `Origem: Prospecção Web (${fonte})` + (link ? ' | Link: ' + link : ''),
+  })
+  await terrenos.update(novo.id, { fase: 'Qualificação' })
+  await marcarPromovido(novo.id)
+  return { success: true, terreno_id: novo.id, titulo, pipeline_fase: 'Qualificação', mensagem: 'Terreno promovido para o Pipeline Principal (Qualificação) com sucesso.' }
 }
 
 export default pb

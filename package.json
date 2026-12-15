@@ -80,8 +80,6 @@
   "scripts": {
     "start": "vite dev",
     "dev": "vite",
-    "prebuild": "node scripts/download-logo.mjs || true",
-    "postbuild": "node -e \"import('node:fs').then(fs => { if (fs.existsSync('/tmp/carga_status.json')) { const d = fs.readFileSync('/tmp/carga_status.json', 'utf8'); fs.writeFileSync('src/lib/carga_status_log.json', d); } })\"",
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "lint": "oxlint src",

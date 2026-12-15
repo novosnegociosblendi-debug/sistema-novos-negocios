@@ -1,4 +1,4 @@
-# Configuração de deploy no Netlify (app React + Vite)
+# Deploy no Netlify: app React + Vite (pasta dist) e funções de servidor
 [build]
   command = "pnpm run build"
   publish = "dist"
@@ -6,7 +6,18 @@
 [build.environment]
   NODE_VERSION = "22"
 
-# SPA: qualquer rota (/login, /terrenos...) devolve o index.html
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+# Rotas de servidor (antes do Skip/PocketBase) → Netlify Function "backend"
+[[redirects]]
+  from = "/backend/v1/*"
+  to = "/.netlify/functions/backend/:splat"
+  status = 200
+  force = true
+
+# SPA: qualquer outra rota (/login, /prospeccao-ativa...) devolve o index.html
 [[redirects]]
   from = "/*"
   to = "/index.html"

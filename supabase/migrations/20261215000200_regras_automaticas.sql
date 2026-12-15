@@ -1,6 +1,16 @@
 -- =====================================================================
 -- Regras automáticas que eram hooks do PocketBase (pocketbase/hooks)
+--
+-- Valem para quem usa o app (anon/authenticated). Chamadas com a chave de
+-- serviço (importação do backup do Skip) gravam os dados como vieram.
 -- =====================================================================
+
+create or replace function public.e_importacao() returns boolean
+language sql stable as $$
+  -- current_setting('role') e o claim do JWT não mudam dentro de funções SECURITY DEFINER
+  select coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role', '') = 'service_role'
+      or coalesce(current_setting('role', true), '') = 'service_role'
+$$;
 
 -- ---------------------------------------------------------------------
 -- handle_disqualified.js → ao marcar "Desqualificado", move o terreno
@@ -12,6 +22,9 @@ declare
   origem text;
   destino text := 'Descarte – Qualificação';
 begin
+  if public.e_importacao() then
+    return new;
+  end if;
   if new.qualificacao_resultado = 'Desqualificado' then
     origem := case
       when coalesce(new.fase_origem_descarte, '') <> '' and new.fase_origem_descarte not like 'Descarte%'
@@ -48,6 +61,9 @@ create trigger terrenos_desqualificado before update on public.terrenos
 create or replace function public.registrar_historico_fase() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
+  if public.e_importacao() then
+    return new;
+  end if;
   if tg_op = 'INSERT' then
     if coalesce(new.origem_lead, '') in ('Planilha Report', 'Relatório Skipe') then
       return new;
@@ -98,7 +114,7 @@ declare
   v_descricao text;
   v_obs text;
 begin
-  if new.fase is distinct from 'Qualificado' then
+  if public.e_importacao() or new.fase is distinct from 'Qualificado' then
     return new;
   end if;
   if tg_op = 'UPDATE' and old.fase = 'Qualificado'
