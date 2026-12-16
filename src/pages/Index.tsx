@@ -60,6 +60,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useToast } from '@/hooks/use-toast'
+import { ToastAction } from '@/components/ui/toast'
 import {
   atualizarTerreno,
   buscarTerrenosSemantica,
@@ -708,6 +709,53 @@ export default function Index() {
     }
   }
 
+  // Remove uma etiqueta do card (prioridade ou origem do lead), com opção de desfazer
+  const handleRemoverEtiqueta = async (
+    e: React.MouseEvent,
+    item: Terreno,
+    campo: 'prioridade' | 'origem_lead',
+  ) => {
+    e.stopPropagation()
+    e.preventDefault()
+    const anterior = item[campo]
+    const nome = campo === 'prioridade' ? 'Prioridade' : 'Origem'
+    const aplicar = (valor: string) =>
+      setTerrenos((prev) =>
+        prev.map((t) => (t.id === item.id ? ({ ...t, [campo]: valor } as Terreno) : t)),
+      )
+    aplicar('')
+    try {
+      const updated = await atualizarTerreno(item.id, { [campo]: '' } as Partial<Terreno>)
+      setTerrenos((prev) => prev.map((t) => (t.id === updated.id ? updated : t)))
+      toast({
+        title: `Etiqueta "${anterior}" removida`,
+        description: `${nome} apagada de "${item.titulo}".`,
+        action: (
+          <ToastAction
+            altText="Desfazer remoção da etiqueta"
+            onClick={async () => {
+              aplicar(anterior as string)
+              try {
+                const restaurado = await atualizarTerreno(item.id, {
+                  [campo]: anterior,
+                } as Partial<Terreno>)
+                setTerrenos((prev) => prev.map((t) => (t.id === restaurado.id ? restaurado : t)))
+              } catch {
+                aplicar('')
+                toast({ variant: 'destructive', title: 'Não foi possível desfazer' })
+              }
+            }}
+          >
+            Desfazer
+          </ToastAction>
+        ),
+      })
+    } catch {
+      aplicar(anterior as string)
+      toast({ variant: 'destructive', title: 'Não foi possível remover a etiqueta' })
+    }
+  }
+
   const handleReciclarPipelineCard = async (e: React.MouseEvent, item: Terreno) => {
     e.stopPropagation()
     setRecyclingId(item.id)
@@ -1130,18 +1178,31 @@ export default function Index() {
                             <GripVertical className="-ml-2 mt-0.5 size-4 shrink-0 text-slate-300 opacity-0 transition-opacity group-hover:opacity-100" />
                             <div className="min-w-0 flex-1">
                               <div className="mb-2 flex items-center gap-2">
-                                <Badge
-                                  className={cn(
-                                    'h-5 border-0 px-2 text-[9px] uppercase tracking-wide shadow-none',
-                                    item.prioridade === 'Alta'
-                                      ? 'bg-red-50 text-red-600 hover:bg-red-50'
-                                      : item.prioridade === 'Baixa'
-                                        ? 'bg-slate-100 text-slate-500 hover:bg-slate-100'
-                                        : 'bg-amber-50 text-amber-700 hover:bg-amber-50',
-                                  )}
-                                >
-                                  {item.prioridade || 'Média'}
-                                </Badge>
+                                {item.prioridade && (
+                                  <Badge
+                                    className={cn(
+                                      'h-5 border-0 px-2 text-[9px] uppercase tracking-wide shadow-none',
+                                      item.prioridade === 'Alta'
+                                        ? 'bg-red-50 text-red-600 hover:bg-red-50'
+                                        : item.prioridade === 'Baixa'
+                                          ? 'bg-slate-100 text-slate-500 hover:bg-slate-100'
+                                          : 'bg-amber-50 text-amber-700 hover:bg-amber-50',
+                                    )}
+                                  >
+                                    {item.prioridade}
+                                    <button
+                                      type="button"
+                                      draggable={false}
+                                      onMouseDown={(e) => e.stopPropagation()}
+                                      onClick={(e) => handleRemoverEtiqueta(e, item, 'prioridade')}
+                                      className="-mr-0.5 ml-0.5 rounded-sm p-0.5 opacity-0 transition-opacity hover:bg-black/10 focus-visible:opacity-100 group-hover:opacity-100 max-sm:opacity-100"
+                                      title="Apagar etiqueta"
+                                      aria-label={`Apagar etiqueta de prioridade ${item.prioridade}`}
+                                    >
+                                      <X className="size-2.5" />
+                                    </button>
+                                  </Badge>
+                                )}
                                 {isDiscardCol && (
                                   <Badge className="h-5 border-0 bg-red-100 px-1.5 text-[9px] text-red-700 hover:bg-red-100 whitespace-nowrap">
                                     Descartado
@@ -1169,10 +1230,21 @@ export default function Index() {
                                 {item.origem_lead && (
                                   <Badge
                                     variant="outline"
-                                    className="h-5 border-slate-200 bg-slate-50 px-1.5 text-[9px] font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap max-w-[120px] truncate"
+                                    className="h-5 border-slate-200 bg-slate-50 px-1.5 text-[9px] font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap max-w-[130px]"
                                     title={item.origem_lead}
                                   >
-                                    {item.origem_lead}
+                                    <span className="truncate">{item.origem_lead}</span>
+                                    <button
+                                      type="button"
+                                      draggable={false}
+                                      onMouseDown={(e) => e.stopPropagation()}
+                                      onClick={(e) => handleRemoverEtiqueta(e, item, 'origem_lead')}
+                                      className="-mr-0.5 ml-0.5 rounded-sm p-0.5 opacity-0 transition-opacity hover:bg-black/10 focus-visible:opacity-100 group-hover:opacity-100 max-sm:opacity-100"
+                                      title="Apagar etiqueta"
+                                      aria-label={`Apagar etiqueta de origem ${item.origem_lead}`}
+                                    >
+                                      <X className="size-2.5" />
+                                    </button>
                                   </Badge>
                                 )}
                                 <span className="ml-auto text-[9px] font-medium text-slate-300 shrink-0">

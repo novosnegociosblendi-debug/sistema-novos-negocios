@@ -6,6 +6,7 @@ import Index from '@/pages/Index'
 import Login from '@/pages/Login'
 import NotFound from '@/pages/NotFound'
 import Operations from '@/pages/Operations'
+import EstudoMercado from '@/pages/EstudoMercado'
 import Publico from '@/pages/Publico'
 import BlendiTerrenos from '@/pages/BlendiTerrenos'
 import ProspeccaoWeb from '@/pages/ProspeccaoWeb'
@@ -59,6 +60,8 @@ export default function App() {
           <Route path="/blendi-terrenos" element={<BlendiTerrenos />} />
           <Route path="/relatorios" element={<Operations page="relatorios" />} />
           <Route path="/banco" element={<Operations page="banco" />} />
+          <Route path="/inteligencia-mercado" element={<EstudoMercado />} />
+          <Route path="/estudo-mercado" element={<Navigate to="/inteligencia-mercado" replace />} />
           <Route path="/crm-corretores" element={<CrmCorretores />} />
           <Route path="/parceiros" element={<Parceiros />} />
           <Route

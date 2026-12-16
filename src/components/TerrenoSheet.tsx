@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
+  AlignLeft,
+  AtSign,
+  CircleDollarSign,
+  ListChecks,
+  Phone,
+  Ruler,
+  UserRound,
   Building2,
   Check,
   Clock3,
@@ -16,6 +23,7 @@ import {
   RotateCcw,
   Send,
   Trash2,
+  X,
   XCircle,
 } from 'lucide-react'
 import {
@@ -54,6 +62,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { cn } from '@/lib/utils'
 import { Separator } from '@/components/ui/separator'
 import {
   Sheet,
@@ -64,9 +74,11 @@ import {
 } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
 import { useToast } from '@/hooks/use-toast'
-import { BadgePreenchidoCRM } from '@/components/CampoCelularParceiro'
 import { getErrorMessage } from '@/lib/pocketbase/errors'
 import pb from '@/lib/pocketbase/client'
+import ComparativoViabilidades from '@/components/ComparativoViabilidades'
+import MercadoDaCidade from '@/components/MercadoDaCidade'
+import PropostasRealizadas, { FASES_COM_PROPOSTAS } from '@/components/PropostasRealizadas'
 import { isCurrentUserAdmin } from '@/services/usuarios'
 import {
   criarMotivoDescarte,
@@ -93,7 +105,9 @@ import {
   type Comentario,
   type Documento,
   type HistoricoFase,
+  type InfraQualificacao,
   type Terreno,
+  type TipoDocumento,
 } from '@/types/terreno'
 
 const AUTOSAVE_DEBOUNCE_MS = 1200
@@ -176,6 +190,676 @@ function IndicadorAutosave({ status, horario }: { status: AutosaveStatus; horari
         </>
       )}
     </span>
+  )
+}
+
+/** Opções da TIPOLOGIA (Estudo de Implantação) — aguardando a lista do Pipefy */
+const TIPOLOGIAS: string[] = []
+
+/** Opções da Origem do Lead (Pré-Qualificação) */
+const ORIGENS_LEAD: string[] = ['Reativo', 'Prospecção Ativa', 'Prospecção Ativa Web']
+
+/** Tipos de anexo do Formulário Inicial (mesma ordem do Pipefy) */
+const TIPOS_ANEXO: { tipo: TipoDocumento; rotulo: string; aceita?: string }[] = [
+  { tipo: 'parametros_urbanisticos', rotulo: 'Parâmetros Urbanísticos' },
+  { tipo: 'kmz', rotulo: 'Adicionar KMZ (Google Earth)', aceita: '.kmz,.kml' },
+  { tipo: 'matricula', rotulo: 'Matrícula do Imóvel' },
+  { tipo: 'fotos', rotulo: 'Fotos da Área', aceita: 'image/*' },
+]
+
+/** Linha do Formulário Inicial: ícone + rótulo, valor logo abaixo */
+function CampoInicial({
+  icone,
+  rotulo,
+  id,
+  children,
+}: {
+  icone: React.ReactNode
+  rotulo: string
+  id?: string
+  children: React.ReactNode
+}) {
+  return (
+    <div className="flex gap-3">
+      <span className="mt-0.5 text-slate-400 [&>svg]:size-4">{icone}</span>
+      <div className="min-w-0 flex-1">
+        <Label htmlFor={id} className="block text-sm font-medium text-slate-800">
+          {rotulo}
+        </Label>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+/** Campo de texto discreto: aparece como texto e ganha borda ao editar */
+function EntradaInicial({
+  id,
+  value,
+  onChange,
+  type = 'text',
+}: {
+  id: string
+  value: string
+  onChange: (valor: string) => void
+  type?: string
+}) {
+  return (
+    <Input
+      id={id}
+      type={type}
+      inputMode={type === 'number' ? 'decimal' : undefined}
+      min={type === 'number' ? 0 : undefined}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder="Clique aqui para adicionar"
+      autoComplete="off"
+      className="h-8 border-transparent bg-transparent px-0 text-sm text-slate-700 shadow-none placeholder:text-emerald-700/70 placeholder:underline placeholder:decoration-dotted hover:border-slate-200 focus-visible:border-slate-300 focus-visible:px-3"
+    />
+  )
+}
+
+/** Anexos de um tipo: lista, envio e exclusão */
+function AnexosPorTipo({
+  rotulo,
+  aceita,
+  documentos,
+  enviando,
+  podeExcluir,
+  excluindo,
+  onEnviar,
+  onExcluir,
+  textoAdicionar = 'Clique aqui para adicionar',
+}: {
+  rotulo: string
+  textoAdicionar?: string
+  aceita?: string
+  documentos: Documento[]
+  enviando: boolean
+  podeExcluir: boolean
+  excluindo: boolean
+  onEnviar: (files: FileList | null) => void
+  onExcluir: (documentoId: string) => void
+}) {
+  const arquivos = documentos.flatMap((doc) =>
+    (Array.isArray(doc.arquivo) ? doc.arquivo : [doc.arquivo])
+      .filter(Boolean)
+      .map((arquivo) => ({ doc, arquivo })),
+  )
+  return (
+    <div className="flex gap-3">
+      <Paperclip className="mt-0.5 size-4 shrink-0 text-slate-400" />
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <p className="text-sm font-medium text-slate-800">{rotulo}</p>
+        {arquivos.map(({ doc, arquivo }) => (
+          <div
+            key={`${doc.id}-${arquivo}`}
+            className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5"
+          >
+            <FileText className="size-4 shrink-0 text-red-500" />
+            <a
+              href={urlDocumento(doc, arquivo)}
+              target="_blank"
+              rel="noreferrer"
+              className="min-w-0 flex-1 truncate text-xs font-medium text-slate-700 hover:text-emerald-700 hover:underline"
+              title={arquivo}
+            >
+              {arquivo}
+            </a>
+            <a
+              href={urlDocumento(doc, arquivo)}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-emerald-700"
+              aria-label={`Baixar ${arquivo}`}
+            >
+              <Download className="size-3.5" />
+            </a>
+            {podeExcluir && (
+              <button
+                type="button"
+                className="rounded-md p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                onClick={() => onExcluir(doc.id)}
+                aria-label={`Excluir ${arquivo}`}
+                disabled={excluindo}
+              >
+                <Trash2 className="size-3.5" />
+              </button>
+            )}
+          </div>
+        ))}
+        <label className="inline-flex cursor-pointer items-center gap-1.5 text-sm text-emerald-700/80 underline decoration-dotted hover:text-emerald-800">
+          {enviando && <Loader2 className="size-3.5 animate-spin" />}
+          {enviando ? 'Enviando…' : textoAdicionar}
+          <input
+            type="file"
+            multiple
+            accept={aceita}
+            className="sr-only"
+            disabled={enviando}
+            onChange={(e) => {
+              onEnviar(e.target.files)
+              e.target.value = ''
+            }}
+          />
+        </label>
+      </div>
+    </div>
+  )
+}
+
+/** Rótulo dos campos da Pré-Qualificação (mesmo texto do formulário do Pipefy) */
+function RotuloPQ({ htmlFor, children }: { htmlFor?: string; children: React.ReactNode }) {
+  return (
+    <Label htmlFor={htmlFor} className="block text-sm font-medium leading-snug text-slate-800">
+      {children}
+    </Label>
+  )
+}
+
+function AjudaPQ({ children }: { children: React.ReactNode }) {
+  return <p className="-mt-1 text-xs leading-snug text-slate-500">{children}</p>
+}
+
+/** Escolha única (Sim/Não etc.) com "Limpar opção selecionada" */
+function EscolhaPQ({
+  id,
+  rotulo,
+  ajuda,
+  opcoes,
+  valor,
+  onChange,
+  vertical = false,
+  semLimpar = false,
+  rotulos,
+}: {
+  id: string
+  rotulo: string
+  ajuda?: string
+  opcoes: string[]
+  valor?: string
+  onChange: (valor: string) => void
+  vertical?: boolean
+  semLimpar?: boolean
+  /** Texto exibido para cada opção (o valor gravado continua o da lista) */
+  rotulos?: Record<string, string>
+}) {
+  return (
+    <div className="space-y-2">
+      {rotulo && <RotuloPQ>{rotulo}</RotuloPQ>}
+      {ajuda && <AjudaPQ>{ajuda}</AjudaPQ>}
+      <RadioGroup
+        aria-label={rotulo.replace(/^\*\s*/, '') || id}
+        value={valor || ''}
+        onValueChange={onChange}
+        className={vertical ? 'flex flex-col gap-2.5' : 'flex items-center gap-6'}
+      >
+        {opcoes.map((o) => (
+          <div key={o} className="flex items-center gap-2">
+            <RadioGroupItem value={o} id={`campo-pq-${id}-${o}`} />
+            <Label
+              htmlFor={`campo-pq-${id}-${o}`}
+              className="cursor-pointer text-sm font-normal text-slate-700"
+            >
+              {rotulos?.[o] ?? o}
+            </Label>
+          </div>
+        ))}
+      </RadioGroup>
+      {valor && !semLimpar && (
+        <button
+          type="button"
+          onClick={() => onChange('')}
+          className="text-xs text-slate-500 hover:text-red-600 hover:underline"
+        >
+          Limpar opção selecionada
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** Número com "Digite aqui ..." */
+function NumeroPQ({
+  id,
+  rotulo,
+  valor,
+  onChange,
+}: {
+  id: string
+  rotulo: string
+  valor?: number
+  onChange: (valor: number) => void
+}) {
+  return (
+    <div className="space-y-2">
+      <RotuloPQ htmlFor={`campo-pq-${id}`}>{rotulo}</RotuloPQ>
+      <Input
+        id={`campo-pq-${id}`}
+        type="number"
+        inputMode="decimal"
+        placeholder="Digite aqui ..."
+        value={valorNumero(valor)}
+        onChange={(e) => onChange(e.target.value === '' ? 0 : Number(e.target.value))}
+      />
+    </div>
+  )
+}
+
+/** Data (DD/MM/AAAA no navegador) */
+function DataPQ({
+  id,
+  rotulo,
+  valor,
+  onChange,
+}: {
+  id: string
+  rotulo: string
+  valor?: string
+  onChange: (valor: string) => void
+}) {
+  return (
+    <div className="space-y-2">
+      <RotuloPQ htmlFor={`campo-pq-${id}`}>{rotulo}</RotuloPQ>
+      <Input
+        id={`campo-pq-${id}`}
+        type="date"
+        value={valorData(valor)}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </div>
+  )
+}
+
+/** Texto longo com "Digite aqui ..." */
+function TextoPQ({
+  id,
+  rotulo,
+  ajuda,
+  valor,
+  onChange,
+}: {
+  id: string
+  rotulo: string
+  ajuda?: string
+  valor?: string
+  onChange: (valor: string) => void
+}) {
+  return (
+    <div className="space-y-2">
+      <RotuloPQ htmlFor={`campo-pq-${id}`}>{rotulo}</RotuloPQ>
+      {ajuda && <AjudaPQ>{ajuda}</AjudaPQ>}
+      <Textarea
+        id={`campo-pq-${id}`}
+        placeholder="Digite aqui ..."
+        rows={3}
+        value={valor || ''}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </div>
+  )
+}
+
+/** Número do bloco Infra com unidade (m ou R$) ao lado */
+function NumeroInfra({
+  id,
+  rotulo,
+  unidade,
+  valor,
+  onChange,
+}: {
+  id: string
+  rotulo: string
+  unidade: 'm' | 'R$'
+  valor?: number | null
+  onChange: (valor: number | null) => void
+}) {
+  return (
+    <div className="space-y-2">
+      <RotuloPQ htmlFor={`campo-infra-${id}`}>{rotulo}</RotuloPQ>
+      <div className="relative">
+        {unidade === 'R$' && (
+          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">
+            R$
+          </span>
+        )}
+        <Input
+          id={`campo-infra-${id}`}
+          type="number"
+          inputMode="decimal"
+          placeholder="Digite aqui ..."
+          className={unidade === 'R$' ? 'pl-10' : 'pr-9'}
+          value={valor === null || valor === undefined ? '' : String(valor)}
+          onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))}
+        />
+        {unidade === 'm' && (
+          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">
+            m
+          </span>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** Campos que abrem quando a resposta é SIM */
+function Condicional({ aberto, children }: { aberto: boolean; children: React.ReactNode }) {
+  if (!aberto) return null
+  return <div className="space-y-4 border-l-2 border-emerald-600/40 pl-4">{children}</div>
+}
+
+/** Bloco "Infra" da Qualificação */
+function BlocoInfra({
+  infra,
+  onChange,
+}: {
+  infra: InfraQualificacao
+  onChange: (proximo: InfraQualificacao) => void
+}) {
+  const setI = <K extends keyof InfraQualificacao>(campo: K, valor: InfraQualificacao[K]) =>
+    onChange({ ...infra, [campo]: valor })
+  const solicitacoes = infra.solicitacoes?.length ? infra.solicitacoes : ['']
+  const setSolicitacao = (i: number, texto: string) =>
+    setI(
+      'solicitacoes',
+      solicitacoes.map((t, j) => (j === i ? texto : t)),
+    )
+  const simNao = { opcoes: ['Sim', 'Não'], rotulos: { Sim: 'SIM', Não: 'NÃO' } }
+  // Soma só os custos dos itens marcados com SIM (valores escondidos ficam fora)
+  const n = (v?: number | null) => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
+  const custoTotal =
+    (infra.sanepar_tem_extensao === 'Sim'
+      ? n(infra.sanepar_custo_agua) + n(infra.sanepar_custo_esgoto)
+      : 0) +
+    (infra.copel_tem_extensao === 'Sim' ? n(infra.copel_custo) : 0) +
+    (infra.drenagem_tem_extensao === 'Sim' ? n(infra.drenagem_custo) : 0) +
+    (infra.diretriz_execucao === 'Sim' ? n(infra.diretriz_custo) : 0)
+
+  return (
+    <div className="space-y-5 rounded-lg border border-slate-200 bg-slate-50/60 p-4">
+      <p className="text-sm font-semibold text-slate-800">Infra</p>
+
+      <DataPQ
+        id="data-carta-copel"
+        rotulo="Data que foi pedida carta de viabilidade da Copel"
+        valor={infra.data_carta_copel}
+        onChange={(v) => setI('data_carta_copel', v)}
+      />
+      <DataPQ
+        id="data-carta-sanepar"
+        rotulo="Data que foi pedida carta de viabilidade da Sanepar"
+        valor={infra.data_carta_sanepar}
+        onChange={(v) => setI('data_carta_sanepar', v)}
+      />
+      <DataPQ
+        id="data-carta-drenagem"
+        rotulo="Data que foi pedida carta de viabilidade de Drenagem"
+        valor={infra.data_carta_drenagem}
+        onChange={(v) => setI('data_carta_drenagem', v)}
+      />
+
+      <div className="space-y-2">
+        <RotuloPQ>Outras solicitações</RotuloPQ>
+        {solicitacoes.map((texto, i) => (
+          <div key={i} className="flex items-start gap-2">
+            <Textarea
+              aria-label={`Solicitação ${i + 1}`}
+              placeholder="Digite aqui ..."
+              rows={2}
+              value={texto}
+              onChange={(e) => setSolicitacao(i, e.target.value)}
+            />
+            {solicitacoes.length > 1 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={`Remover solicitação ${i + 1}`}
+                className="shrink-0 text-slate-400 hover:text-red-600"
+                onClick={() =>
+                  setI(
+                    'solicitacoes',
+                    solicitacoes.filter((_, j) => j !== i),
+                  )
+                }
+              >
+                <Trash2 className="size-4" />
+              </Button>
+            )}
+          </div>
+        ))}
+        <button
+          type="button"
+          onClick={() => setI('solicitacoes', [...solicitacoes, ''])}
+          className="inline-flex items-center gap-1 text-sm font-medium text-emerald-700 hover:underline"
+        >
+          <Plus className="size-4" />
+          Adicionar outra solicitação
+        </button>
+      </div>
+
+      <Separator />
+      <p className="text-sm font-semibold text-slate-800">Sanepar</p>
+      <EscolhaPQ
+        id="sanepar-extensao"
+        rotulo="Tem extensão?"
+        {...simNao}
+        valor={infra.sanepar_tem_extensao}
+        onChange={(v) => setI('sanepar_tem_extensao', v)}
+      />
+      <Condicional aberto={infra.sanepar_tem_extensao === 'Sim'}>
+        <NumeroInfra
+          id="sanepar-tamanho-agua"
+          rotulo="Tamanho extensão Água"
+          unidade="m"
+          valor={infra.sanepar_tamanho_agua}
+          onChange={(v) => setI('sanepar_tamanho_agua', v)}
+        />
+        <NumeroInfra
+          id="sanepar-custo-agua"
+          rotulo="Custo da extensão Água"
+          unidade="R$"
+          valor={infra.sanepar_custo_agua}
+          onChange={(v) => setI('sanepar_custo_agua', v)}
+        />
+        <NumeroInfra
+          id="sanepar-tamanho-esgoto"
+          rotulo="Tamanho extensão Esgoto"
+          unidade="m"
+          valor={infra.sanepar_tamanho_esgoto}
+          onChange={(v) => setI('sanepar_tamanho_esgoto', v)}
+        />
+        <NumeroInfra
+          id="sanepar-custo-esgoto"
+          rotulo="Custo da extensão Esgoto"
+          unidade="R$"
+          valor={infra.sanepar_custo_esgoto}
+          onChange={(v) => setI('sanepar_custo_esgoto', v)}
+        />
+      </Condicional>
+
+      <Separator />
+      <p className="text-sm font-semibold text-slate-800">Copel</p>
+      <EscolhaPQ
+        id="copel-extensao"
+        rotulo="Tem extensão?"
+        {...simNao}
+        valor={infra.copel_tem_extensao}
+        onChange={(v) => setI('copel_tem_extensao', v)}
+      />
+      <Condicional aberto={infra.copel_tem_extensao === 'Sim'}>
+        <NumeroInfra
+          id="copel-tamanho"
+          rotulo="Tamanho extensão"
+          unidade="m"
+          valor={infra.copel_tamanho}
+          onChange={(v) => setI('copel_tamanho', v)}
+        />
+        <NumeroInfra
+          id="copel-custo"
+          rotulo="Custo da extensão"
+          unidade="R$"
+          valor={infra.copel_custo}
+          onChange={(v) => setI('copel_custo', v)}
+        />
+      </Condicional>
+
+      <Separator />
+      <p className="text-sm font-semibold text-slate-800">Drenagem</p>
+      <EscolhaPQ
+        id="drenagem-extensao"
+        rotulo="Tem extensão?"
+        {...simNao}
+        valor={infra.drenagem_tem_extensao}
+        onChange={(v) => setI('drenagem_tem_extensao', v)}
+      />
+      <Condicional aberto={infra.drenagem_tem_extensao === 'Sim'}>
+        <NumeroInfra
+          id="drenagem-tamanho"
+          rotulo="Tamanho extensão"
+          unidade="m"
+          valor={infra.drenagem_tamanho}
+          onChange={(v) => setI('drenagem_tamanho', v)}
+        />
+        <NumeroInfra
+          id="drenagem-custo"
+          rotulo="Custo da extensão"
+          unidade="R$"
+          valor={infra.drenagem_custo}
+          onChange={(v) => setI('drenagem_custo', v)}
+        />
+      </Condicional>
+
+      <Separator />
+      <p className="text-sm font-semibold text-slate-800">Diretriz viária</p>
+      <EscolhaPQ
+        id="diretriz-solicitada"
+        rotulo="Foi solicitada viabilidade de diretriz viária?"
+        {...simNao}
+        valor={infra.diretriz_solicitada}
+        onChange={(v) => setI('diretriz_solicitada', v)}
+      />
+      <EscolhaPQ
+        id="diretriz-execucao"
+        rotulo="Tem necessidade de execução de diretriz?"
+        {...simNao}
+        valor={infra.diretriz_execucao}
+        onChange={(v) => setI('diretriz_execucao', v)}
+      />
+      <Condicional aberto={infra.diretriz_execucao === 'Sim'}>
+        <NumeroInfra
+          id="diretriz-tamanho"
+          rotulo="Tamanho"
+          unidade="m"
+          valor={infra.diretriz_tamanho}
+          onChange={(v) => setI('diretriz_tamanho', v)}
+        />
+        <NumeroInfra
+          id="diretriz-custo"
+          rotulo="Custo"
+          unidade="R$"
+          valor={infra.diretriz_custo}
+          onChange={(v) => setI('diretriz_custo', v)}
+        />
+      </Condicional>
+
+      <Separator />
+      <div className="flex items-center justify-between gap-3 rounded-lg bg-emerald-50 px-4 py-3">
+        <div>
+          <p className="text-sm font-semibold text-slate-800">Custo total de infra</p>
+          <p className="text-xs text-slate-500">
+            Soma automática dos custos dos itens marcados com SIM
+          </p>
+        </div>
+        <p className="text-lg font-bold text-emerald-800" aria-label="Custo total de infra">
+          {custoTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+        </p>
+      </div>
+    </div>
+  )
+}
+
+/** Múltipla escolha com "Marcar todos" (padrão do Pipefy) */
+function MultiplaPQ({
+  id,
+  rotulo,
+  opcoes,
+  rotulos,
+  selecionados,
+  onChange,
+}: {
+  id: string
+  rotulo: string
+  opcoes: readonly string[]
+  rotulos?: Record<string, string>
+  selecionados: string[]
+  onChange: (proximo: string[]) => void
+}) {
+  const todos = opcoes.every((o) => selecionados.includes(o))
+  return (
+    <fieldset className="space-y-2.5">
+      <legend className="mb-2.5 text-sm font-medium leading-snug text-slate-800">{rotulo}</legend>
+      <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+        <Checkbox
+          id={`campo-pq-${id}-todos`}
+          checked={todos}
+          onCheckedChange={(c) =>
+            onChange(
+              c
+                ? [...new Set([...selecionados, ...opcoes])]
+                : selecionados.filter((v) => !opcoes.includes(v)),
+            )
+          }
+        />
+        Marcar todos
+      </label>
+      {opcoes.map((o) => (
+        <label key={o} className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+          <Checkbox
+            id={`campo-pq-${id}-${o}`}
+            checked={selecionados.includes(o)}
+            onCheckedChange={(c) =>
+              onChange(c ? [...selecionados, o] : selecionados.filter((v) => v !== o))
+            }
+          />
+          {rotulos?.[o] ?? o}
+        </label>
+      ))}
+    </fieldset>
+  )
+}
+
+/** Percentual com "%" ao lado */
+function PercentualPQ({
+  id,
+  rotulo,
+  valor,
+  onChange,
+}: {
+  id: string
+  rotulo: string
+  valor?: number | null
+  onChange: (valor: number | null) => void
+}) {
+  return (
+    <div className="space-y-2">
+      <RotuloPQ htmlFor={`campo-pq-${id}`}>{rotulo}</RotuloPQ>
+      <div className="relative">
+        <Input
+          id={`campo-pq-${id}`}
+          type="number"
+          inputMode="decimal"
+          step="any"
+          placeholder="Digite aqui ..."
+          className="pr-9"
+          value={typeof valor === 'number' && Number.isFinite(valor) ? String(valor) : ''}
+          onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))}
+        />
+        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">
+          %
+        </span>
+      </div>
+    </div>
   )
 }
 
@@ -272,14 +956,13 @@ export default function TerrenoSheet({ terreno, open, onOpenChange, onUpdated, o
   const [history, setHistory] = useState<HistoricoFase[]>([])
   const [comment, setComment] = useState('')
   const [commenting, setCommenting] = useState(false)
-  const [uploading, setUploading] = useState(false)
+  const [uploading, setUploading] = useState<TipoDocumento | null>(null)
   const [confirmExcluirId, setConfirmExcluirId] = useState<string | null>(null)
   const [deletingAnexo, setDeletingAnexo] = useState(false)
   const [autosaveStatus, setAutosaveStatus] = useState<AutosaveStatus>('idle')
   const [autosaveHorario, setAutosaveHorario] = useState('')
   const [confirmExcluir, setConfirmExcluir] = useState(false)
   const [deleting, setDeleting] = useState(false)
-  const [crmEncontradoNome, setCrmEncontradoNome] = useState<string | null>(null)
   const podeExcluir = isCurrentUserAdmin()
 
   // Motivos de descarte: carregados da coleção `motivos_descarte` (lista
@@ -467,7 +1150,6 @@ export default function TerrenoSheet({ terreno, open, onOpenChange, onUpdated, o
   }, [open])
 
   useEffect(() => {
-    setCrmEncontradoNome(null)
     // Preserva o rascunho (com as edições ainda não salvas) se for o mesmo terreno
     const devePreservarRascunho = Boolean(
       dirtyRef.current && terreno && draftRef.current && draftRef.current.id === terreno.id,
@@ -498,6 +1180,16 @@ export default function TerrenoSheet({ terreno, open, onOpenChange, onUpdated, o
       })
       .catch(() => undefined)
   }, [open, terreno])
+
+  const opcoesTipologia = useMemo(() => {
+    const atual = (draft?.tipologia || '').trim()
+    return atual && !TIPOLOGIAS.includes(atual) ? [...TIPOLOGIAS, atual] : [...TIPOLOGIAS]
+  }, [draft?.tipologia])
+
+  const opcoesOrigemLead = useMemo(() => {
+    const atual = (draft?.origem_lead || '').trim()
+    return atual && !ORIGENS_LEAD.includes(atual) ? [...ORIGENS_LEAD, atual] : [...ORIGENS_LEAD]
+  }, [draft?.origem_lead])
 
   const set = <K extends keyof Terreno>(field: K, value: Terreno[K]) => {
     if (draftRef.current) {
@@ -764,11 +1456,11 @@ export default function TerrenoSheet({ terreno, open, onOpenChange, onUpdated, o
     }
   }
 
-  const upload = async (files: FileList | null) => {
+  const upload = async (files: FileList | null, tipo: TipoDocumento = 'outros') => {
     if (!draft || !files?.length) return
-    setUploading(true)
+    setUploading(tipo)
     try {
-      const item = await enviarDocumentos(draft.id, Array.from(files))
+      const item = await enviarDocumentos(draft.id, Array.from(files), tipo)
       if (item) setDocuments((current) => [item, ...current])
       toast({ title: 'Arquivos anexados com sucesso' })
     } catch {
@@ -778,7 +1470,7 @@ export default function TerrenoSheet({ terreno, open, onOpenChange, onUpdated, o
         description: 'Use imagens, PDF, KMZ ou KML de até 20 MB.',
       })
     } finally {
-      setUploading(false)
+      setUploading(null)
     }
   }
 
@@ -983,11 +1675,11 @@ export default function TerrenoSheet({ terreno, open, onOpenChange, onUpdated, o
               </div>
             )}
 
-            {/* Rolagem ÚNICA do painel: todo o conteúdo flui em uma página contínua. */}
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              <div className="grid min-h-full items-stretch xl:grid-cols-[41%_38%_21%]">
-                {/* COLUNA 1: FORMULÁRIO EDITÁVEL POR SEÇÕES */}
-                <div className="border-r bg-white">
+            {/* Telas largas: cada coluna tem a própria barra de rolagem. Celular/tablet: rolagem única. */}
+            <div className="min-h-0 flex-1 overflow-y-auto xl:overflow-hidden">
+              <div className="grid min-h-full items-stretch xl:h-full xl:grid-cols-[36%_42%_22%]">
+                {/* COLUNA 1: FORMULÁRIO INICIAL — fixo em todas as fases */}
+                <div className="scrollbar-filtro border-r bg-white xl:min-h-0 xl:overflow-y-auto">
                   <div className="space-y-4 p-5 md:p-8">
                     <div className="mb-2 flex flex-wrap items-center gap-2">
                       <Badge variant="secondary" className="bg-slate-100 text-slate-600">
@@ -1007,358 +1699,797 @@ export default function TerrenoSheet({ terreno, open, onOpenChange, onUpdated, o
                       </Badge>
                     </div>
 
-                    <Secao
-                      titulo="Localização"
-                      icone={<MapPin className="size-4 text-emerald-600" />}
-                    >
-                      <Campo label="Cidade" id="campo-cidade">
-                        <Input
-                          id="campo-cidade"
-                          value={draft.cidade || ''}
-                          onChange={(e) => set('cidade', e.target.value)}
-                          autoComplete="off"
-                        />
-                      </Campo>
-                      <Campo label="Estado (UF)" id="campo-estado">
-                        <Input
-                          id="campo-estado"
-                          value={draft.estado || ''}
-                          onChange={(e) => set('estado', e.target.value)}
-                          autoComplete="off"
-                        />
-                      </Campo>
-                      <Campo label="Bairro" id="campo-bairro">
-                        <Input
-                          id="campo-bairro"
-                          value={draft.endereco || ''}
-                          onChange={(e) => set('endereco', e.target.value)}
-                          autoComplete="off"
-                          disabled
-                        />
-                      </Campo>
-                      <Campo label="Zona / Zoneamento" id="campo-zoneamento">
-                        <Input
-                          id="campo-zoneamento"
-                          value={draft.zoneamento || ''}
-                          onChange={(e) => set('zoneamento', e.target.value)}
-                          autoComplete="off"
-                        />
-                      </Campo>
-                      <Campo label="Endereço" id="campo-endereco" className="sm:col-span-2">
-                        <Input
-                          id="campo-endereco"
-                          value={draft.endereco || ''}
-                          onChange={(e) => set('endereco', e.target.value)}
-                          autoComplete="off"
-                        />
-                      </Campo>
-                    </Secao>
+                    <div>
+                      <h3 className="text-base font-semibold text-slate-900">Formulário Inicial</h3>
+                      <p className="text-xs text-slate-500">
+                        Dados principais do terreno, visíveis em todas as fases
+                      </p>
+                    </div>
 
-                    <Secao titulo="Valores" icone={<Paperclip className="hidden" />}>
-                      <Campo label="Preço pedido (R$)" id="campo-preco">
-                        <Input
-                          id="campo-preco"
-                          type="number"
-                          inputMode="decimal"
-                          min={0}
-                          value={valorNumero(draft.preco)}
-                          onChange={(e) =>
-                            set('preco', e.target.value === '' ? 0 : Number(e.target.value))
-                          }
-                        />
-                      </Campo>
-                      <Campo label="Valor médio da região (R$)" id="campo-valor-medio-regiao">
-                        <Input
-                          id="campo-valor-medio-regiao"
-                          type="number"
-                          inputMode="decimal"
-                          min={0}
-                          value={valorNumero(draft.valor_medio_regiao)}
-                          onChange={(e) =>
-                            set(
-                              'valor_medio_regiao',
-                              e.target.value === '' ? 0 : Number(e.target.value),
-                            )
-                          }
-                        />
-                      </Campo>
-                      <Campo label="Área (m²)" id="campo-area">
-                        <Input
-                          id="campo-area"
-                          type="number"
-                          inputMode="decimal"
-                          min={0}
-                          value={valorNumero(draft.area_m2)}
-                          onChange={(e) =>
-                            set('area_m2', e.target.value === '' ? 0 : Number(e.target.value))
-                          }
-                        />
-                      </Campo>
-                      <ListaCheckbox
-                        id="campo-condicao-negociacao"
-                        legenda="Condições de negociação (permuta física/financeira e outras)"
-                        opcoes={CONDICOES_NEGOCIACAO}
-                        selecionados={condicoesNegociacao}
-                        onToggle={(v) => toggleLista('condicao_negociacao', v)}
-                      />
-                    </Secao>
-
-                    <Secao titulo="Corretor / Parceiro">
-                      <Campo
-                        label="Nome do corretor"
-                        id="campo-corretor-nome"
-                        className="sm:col-span-2"
-                        extra={
-                          crmEncontradoNome ? (
-                            <BadgePreenchidoCRM nomeParceiro={crmEncontradoNome} />
-                          ) : undefined
-                        }
-                      >
-                        <Input
-                          id="campo-corretor-nome"
+                    <div className="space-y-4">
+                      <CampoInicial icone={<UserRound />} rotulo="* Nome completo" id="fi-nome">
+                        <EntradaInicial
+                          id="fi-nome"
                           value={draft.corretor_nome || ''}
-                          onChange={(e) => {
-                            setCrmEncontradoNome(null)
-                            set('corretor_nome', e.target.value)
-                          }}
-                          autoComplete="off"
+                          onChange={(v) => set('corretor_nome', v)}
                         />
-                      </Campo>
-                      <Campo label="Empresa" id="campo-corretor-empresa">
-                        <Input
-                          id="campo-corretor-empresa"
+                      </CampoInicial>
+                      <CampoInicial icone={<Building2 />} rotulo="Empresa" id="fi-empresa">
+                        <EntradaInicial
+                          id="fi-empresa"
                           value={draft.corretor_empresa || ''}
-                          onChange={(e) => set('corretor_empresa', e.target.value)}
-                          autoComplete="off"
+                          onChange={(v) => set('corretor_empresa', v)}
                         />
-                      </Campo>
-                      <Campo label="E-mail" id="campo-corretor-email">
-                        <Input
-                          id="campo-corretor-email"
+                      </CampoInicial>
+                      <CampoInicial icone={<AtSign />} rotulo="* E-mail" id="fi-email">
+                        <EntradaInicial
+                          id="fi-email"
                           type="email"
                           value={draft.corretor_email || ''}
-                          onChange={(e) => set('corretor_email', e.target.value)}
-                          autoComplete="off"
+                          onChange={(v) => set('corretor_email', v)}
                         />
-                      </Campo>
-                      <Campo label="Telefone" id="campo-telefone" className="sm:col-span-2">
-                        <Input
-                          id="campo-telefone"
-                          type="tel"
+                      </CampoInicial>
+                      <CampoInicial icone={<Phone />} rotulo="* Telefone" id="fi-telefone">
+                        <EntradaInicial
+                          id="fi-telefone"
                           value={draft.telefone || ''}
-                          onChange={(e) => set('telefone', e.target.value)}
-                          autoComplete="off"
+                          onChange={(v) => set('telefone', v)}
                         />
-                      </Campo>
-                    </Secao>
-
-                    <Secao titulo="Estudos">
-                      <Campo label="Data de envio do estudo" id="campo-data-envio-estudo">
-                        <Input
-                          id="campo-data-envio-estudo"
-                          type="date"
-                          value={valorData(draft.data_envio_estudo)}
-                          onChange={(e) => set('data_envio_estudo', e.target.value)}
+                      </CampoInicial>
+                      <CampoInicial icone={<MapPin />} rotulo="* Área Localizada no Paraná?">
+                        <EscolhaPQ
+                          id="fi-area-parana"
+                          rotulo=""
+                          opcoes={['Sim', 'Não']}
+                          valor={draft.area_parana ? 'Sim' : 'Não'}
+                          onChange={(v) => set('area_parana', v === 'Sim')}
+                          semLimpar
                         />
-                      </Campo>
-                      <Campo label="Data de entrega do estudo" id="campo-data-entrega-estudo">
-                        <Input
-                          id="campo-data-entrega-estudo"
-                          type="date"
-                          value={valorData(draft.data_entrega_estudo)}
-                          onChange={(e) => set('data_entrega_estudo', e.target.value)}
-                        />
-                      </Campo>
-                      <Campo
-                        label="Estudo aprovado?"
-                        id="campo-estudo-aprovado"
-                        className="sm:col-span-2"
+                      </CampoInicial>
+                      <CampoInicial
+                        icone={<MapPin />}
+                        rotulo="* Município do Terreno (PR)"
+                        id="fi-municipio"
                       >
-                        <Select
-                          value={draft.estudo_aprovado || ''}
-                          onValueChange={(v) => set('estudo_aprovado', v)}
-                        >
-                          <SelectTrigger id="campo-estudo-aprovado" className="bg-white">
-                            <SelectValue placeholder="Selecione" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="Sim">Sim</SelectItem>
-                            <SelectItem value="Não">Não</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </Campo>
-                    </Secao>
-
-                    <Secao titulo="Proposta">
-                      <Campo label="Data de envio da proposta" id="campo-data-envio-proposta">
-                        <Input
-                          id="campo-data-envio-proposta"
-                          type="date"
-                          value={valorData(draft.data_envio_proposta)}
-                          onChange={(e) => set('data_envio_proposta', e.target.value)}
+                        <EntradaInicial
+                          id="fi-municipio"
+                          value={draft.cidade || ''}
+                          onChange={(v) => set('cidade', v)}
                         />
-                      </Campo>
-                      <Campo label="Valor da proposta (R$)" id="campo-valor-proposta">
-                        <Input
-                          id="campo-valor-proposta"
+                      </CampoInicial>
+                      <CampoInicial icone={<MapPin />} rotulo="* Endereço" id="fi-endereco">
+                        <EntradaInicial
+                          id="fi-endereco"
+                          value={draft.endereco || ''}
+                          onChange={(v) => set('endereco', v)}
+                        />
+                      </CampoInicial>
+                      <CampoInicial icone={<Ruler />} rotulo="* Área Total (m²)" id="fi-area">
+                        <EntradaInicial
+                          id="fi-area"
                           type="number"
-                          inputMode="decimal"
-                          min={0}
-                          value={valorNumero(draft.valor_proposta)}
-                          onChange={(e) =>
-                            set(
-                              'valor_proposta',
-                              e.target.value === '' ? 0 : Number(e.target.value),
-                            )
-                          }
+                          value={valorNumero(draft.area_m2)}
+                          onChange={(v) => set('area_m2', v === '' ? 0 : Number(v))}
                         />
-                      </Campo>
-                      <Campo label="VGV do empreendimento (R$)" id="campo-vgv">
-                        <Input
-                          id="campo-vgv"
+                      </CampoInicial>
+                      <CampoInicial
+                        icone={<CircleDollarSign />}
+                        rotulo="* Valor do Terreno"
+                        id="fi-valor"
+                      >
+                        <EntradaInicial
+                          id="fi-valor"
                           type="number"
-                          inputMode="decimal"
-                          min={0}
-                          value={valorNumero(draft.vgv_empreendimento_blendi)}
-                          onChange={(e) =>
-                            set(
-                              'vgv_empreendimento_blendi',
-                              e.target.value === '' ? 0 : Number(e.target.value),
-                            )
-                          }
+                          value={valorNumero(draft.preco)}
+                          onChange={(v) => set('preco', v === '' ? 0 : Number(v))}
                         />
-                      </Campo>
-                      <Campo label="Margem líquida (%)" id="campo-margem">
-                        <Input
-                          id="campo-margem"
-                          type="number"
-                          inputMode="decimal"
-                          step="0.01"
-                          value={valorNumero(draft.margem_liquida_percentual)}
-                          onChange={(e) =>
-                            set(
-                              'margem_liquida_percentual',
-                              e.target.value === '' ? 0 : Number(e.target.value),
-                            )
-                          }
-                        />
-                      </Campo>
-                      <ListaCheckbox
-                        id="campo-formato-pagamento"
-                        legenda="Formato de pagamento"
-                        opcoes={FORMATOS_PAGAMENTO_PROPOSTA}
-                        selecionados={formatosPagamento}
-                        onToggle={(v) => toggleLista('formato_pagamento', v)}
-                      />
-                      <Campo
-                        label="Proposta aceita?"
-                        id="campo-proposta-aceita"
-                        className="sm:col-span-2"
-                      >
-                        <Select
-                          value={draft.proposta_aceita || ''}
-                          onValueChange={(v) => set('proposta_aceita', v)}
-                        >
-                          <SelectTrigger id="campo-proposta-aceita" className="bg-white">
-                            <SelectValue placeholder="Selecione" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="Sim">Sim</SelectItem>
-                            <SelectItem value="Não">Não</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </Campo>
-                    </Secao>
-
-                    <Secao titulo="Contrato">
-                      <Campo
-                        label="Data de envio ao proprietário"
-                        id="campo-data-envio-proprietario"
-                      >
-                        <Input
-                          id="campo-data-envio-proprietario"
-                          type="date"
-                          value={valorData(draft.data_envio_proprietario)}
-                          onChange={(e) => set('data_envio_proprietario', e.target.value)}
-                        />
-                      </Campo>
-                      <Campo label="Data de assinatura do contrato" id="campo-data-assinatura">
-                        <Input
-                          id="campo-data-assinatura"
-                          type="date"
-                          value={valorData(draft.data_assinatura_contrato)}
-                          onChange={(e) => set('data_assinatura_contrato', e.target.value)}
-                        />
-                      </Campo>
-                      <ListaCheckbox
-                        id="campo-formato-garantia"
-                        legenda="Garantias (fiador, seguro garantia, carta fiança e outras)"
-                        opcoes={FORMATOS_GARANTIA_CAIXA}
-                        selecionados={formatosGarantia}
-                        onToggle={(v) => toggleLista('formato_garantia_caixa', v)}
-                      />
-                      <Campo
-                        label="Contrato assinado?"
-                        id="campo-contrato-assinado"
-                        className="sm:col-span-2"
-                      >
-                        <Select
-                          value={draft.contrato_assinado || ''}
-                          onValueChange={(v) => set('contrato_assinado', v)}
-                        >
-                          <SelectTrigger id="campo-contrato-assinado" className="bg-white">
-                            <SelectValue placeholder="Selecione" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="Sim">Sim</SelectItem>
-                            <SelectItem value="Não">Não</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </Campo>
-                    </Secao>
-
-                    <Secao titulo="Motivo do descarte">
-                      <div id="campo-motivo-descarte" className="sm:col-span-2">
-                        <div className="mb-1 flex items-center justify-between gap-2">
-                          <Label
-                            htmlFor="select-motivo-descarte"
-                            className="text-xs font-medium text-slate-600"
-                          >
-                            Motivo do descarte (por fase)
-                          </Label>
-                          {podeExcluir && (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              className="h-7 gap-1 px-2 text-xs text-emerald-700 hover:bg-emerald-50"
-                              onClick={() => setNovoMotivoOpen(true)}
+                      </CampoInicial>
+                      <CampoInicial icone={<ListChecks />} rotulo="* Condição de Negociação">
+                        <div className="grid gap-1.5 pt-1">
+                          {CONDICOES_NEGOCIACAO.map((opcao) => (
+                            <label
+                              key={opcao}
+                              className="flex cursor-pointer items-center gap-2 text-sm text-slate-700"
                             >
-                              <Plus className="size-3.5" /> Novo motivo
-                            </Button>
-                          )}
+                              <Checkbox
+                                checked={condicoesNegociacao.includes(opcao)}
+                                onCheckedChange={() => toggleLista('condicao_negociacao', opcao)}
+                                aria-label={opcao}
+                              />
+                              {opcao}
+                            </label>
+                          ))}
                         </div>
-                        <Select
-                          value={draft.motivo_descarte || ''}
-                          onValueChange={(v) => set('motivo_descarte', v)}
+                      </CampoInicial>
+                      <CampoInicial
+                        icone={<AlignLeft />}
+                        rotulo="Observações sobre o tipo de negociação"
+                        id="fi-obs-negociacao"
+                      >
+                        <Textarea
+                          id="fi-obs-negociacao"
+                          placeholder="Clique aqui para adicionar"
+                          rows={2}
+                          value={draft.descricao || ''}
+                          onChange={(e) => set('descricao', e.target.value)}
+                          className="min-h-0 border-transparent bg-transparent px-0 shadow-none hover:border-slate-200 focus-visible:border-slate-300 focus-visible:px-3"
+                        />
+                      </CampoInicial>
+
+                      {TIPOS_ANEXO.map((tipoAnexo) => (
+                        <AnexosPorTipo
+                          key={tipoAnexo.tipo}
+                          rotulo={tipoAnexo.rotulo}
+                          aceita={tipoAnexo.aceita}
+                          documentos={documents.filter(
+                            (d) => (d.tipo || 'outros') === tipoAnexo.tipo,
+                          )}
+                          enviando={uploading === tipoAnexo.tipo}
+                          podeExcluir={podeExcluir}
+                          excluindo={deletingAnexo}
+                          onEnviar={(files) => upload(files, tipoAnexo.tipo)}
+                          onExcluir={(id) => setConfirmExcluirId(id)}
+                        />
+                      ))}
+                      {documents.some((d) => (d.tipo || 'outros') === 'outros') && (
+                        <AnexosPorTipo
+                          rotulo="Outros anexos"
+                          documentos={documents.filter((d) => (d.tipo || 'outros') === 'outros')}
+                          enviando={uploading === 'outros'}
+                          podeExcluir={podeExcluir}
+                          excluindo={deletingAnexo}
+                          onEnviar={(files) => upload(files, 'outros')}
+                          onExcluir={(id) => setConfirmExcluirId(id)}
+                        />
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* COLUNA 2: CAMPOS DA FASE ATUAL (os dados ficam gravados ao trocar de fase) */}
+                <div className="scrollbar-filtro border-r bg-slate-50/40 xl:min-h-0 xl:overflow-y-auto">
+                  <div className="space-y-4 p-5 md:p-8">
+                    <div className="flex items-center gap-2 border-b border-slate-200 pb-3">
+                      <span className="text-sm font-semibold text-slate-800">Fase atual</span>
+                      <Badge
+                        variant="outline"
+                        className={
+                          isDiscarded
+                            ? 'border-red-200 bg-red-50 text-red-700'
+                            : 'border-amber-200 bg-amber-50 text-amber-700'
+                        }
+                      >
+                        {draft.fase}
+                      </Badge>
+                    </div>
+
+                    {draft.fase === 'Recebimento' && (
+                      <p className="rounded-xl border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-500">
+                        Nesta fase, preencha o Formulário Inicial. Os campos de cada etapa aparecem
+                        quando o terreno avança.
+                      </p>
+                    )}
+                    {draft.fase === 'Pré-Qualificação' && (
+                      <Secao titulo="Pré-Qualificação">
+                        <div className="space-y-5 sm:col-span-2">
+                          <div className="space-y-2">
+                            <RotuloPQ htmlFor="campo-origem-lead">* Origem do Lead</RotuloPQ>
+                            <div className="relative">
+                              <Select
+                                value={draft.origem_lead || ''}
+                                onValueChange={(v) => set('origem_lead', v)}
+                              >
+                                <SelectTrigger
+                                  id="campo-origem-lead"
+                                  className={cn('h-11', draft.origem_lead && '[&>span]:pr-12')}
+                                >
+                                  <SelectValue placeholder="Selecione a origem" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {opcoesOrigemLead.map((o) => (
+                                    <SelectItem key={o} value={o}>
+                                      {o}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              {draft.origem_lead && (
+                                <button
+                                  type="button"
+                                  onClick={() => set('origem_lead', '')}
+                                  className="absolute right-10 top-1/2 flex h-5 -translate-y-1/2 items-center border-r border-slate-200 pr-2.5 text-slate-500 hover:text-red-600"
+                                  title="Limpar origem"
+                                  aria-label="Limpar origem do lead"
+                                >
+                                  <X className="size-4" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+
+                          <EscolhaPQ
+                            id="primeira-vez"
+                            rotulo="* Primeira vez que o terreno chega para a Blendi?"
+                            opcoes={['Sim', 'Não']}
+                            valor={draft.primeira_vez}
+                            onChange={(v) => set('primeira_vez', v)}
+                          />
+
+                          <EscolhaPQ
+                            id="cidade-estrategica"
+                            rotulo="* CIDADE: está nas cidades listadas no planejamento estratégico?"
+                            opcoes={['Sim', 'Não']}
+                            valor={draft.cidade_estrategica}
+                            onChange={(v) => set('cidade_estrategica', v)}
+                          />
+
+                          <div className="space-y-2">
+                            <RotuloPQ htmlFor="campo-pq-zoneamento">
+                              * Qual é o Zoneamento?
+                            </RotuloPQ>
+                            <Input
+                              id="campo-pq-zoneamento"
+                              value={draft.zoneamento || ''}
+                              onChange={(e) => set('zoneamento', e.target.value)}
+                              autoComplete="off"
+                            />
+                          </div>
+
+                          <div className="space-y-2">
+                            <RotuloPQ htmlFor="campo-pq-pavimentos">
+                              * Qual número máximo de Pavimentos?
+                            </RotuloPQ>
+                            <Input
+                              id="campo-pq-pavimentos"
+                              value={draft.max_pavimentos || ''}
+                              onChange={(e) => set('max_pavimentos', e.target.value)}
+                              autoComplete="off"
+                            />
+                          </div>
+
+                          <TextoPQ
+                            id="condicao-comercial"
+                            rotulo="CONDIÇÃO: Qual é exatamente a condição comercial sugerida pelo proprietário?"
+                            valor={draft.condicao_comercial}
+                            onChange={(v) => set('condicao_comercial', v)}
+                          />
+
+                          <EscolhaPQ
+                            id="area-liquida-minima"
+                            rotulo="* ÁREA LÍQUIDA MÍNIMA?"
+                            opcoes={['Sim', 'Não']}
+                            valor={draft.area_liquida_minima}
+                            onChange={(v) => set('area_liquida_minima', v)}
+                          />
+
+                          <div className="space-y-2">
+                            <RotuloPQ htmlFor="campo-pq-area-liquida">
+                              * OBS: QUAL A ÁREA LÍQUIDA?
+                            </RotuloPQ>
+                            <Input
+                              id="campo-pq-area-liquida"
+                              value={draft.area_liquida_obs || ''}
+                              onChange={(e) => set('area_liquida_obs', e.target.value)}
+                              autoComplete="off"
+                            />
+                          </div>
+
+                          <TextoPQ
+                            id="topografia"
+                            rotulo="TOPOGRAFIA"
+                            valor={draft.topografia}
+                            onChange={(v) => set('topografia', v)}
+                          />
+
+                          <TextoPQ
+                            id="entorno"
+                            rotulo="ENTORNO DO TERRENO"
+                            ajuda='Utilizar Street View do Google para analisar vizinhança do terreno, possíveis "favelas" ou problemas que inviabilizem o acesso por determinadas ruas.'
+                            valor={draft.entorno}
+                            onChange={(v) => set('entorno', v)}
+                          />
+
+                          <TextoPQ
+                            id="infra-nao-incidente"
+                            rotulo="INFRA NÃO INCIDENTE"
+                            valor={draft.infra_nao_incidente}
+                            onChange={(v) => set('infra_nao_incidente', v)}
+                          />
+
+                          <div className="space-y-2">
+                            <RotuloPQ htmlFor="campo-pq-valor-medio">
+                              Valor Médio Apartamentos da Região - IM
+                            </RotuloPQ>
+                            <Input
+                              id="campo-pq-valor-medio"
+                              type="number"
+                              inputMode="decimal"
+                              min={0}
+                              value={valorNumero(draft.valor_medio_regiao)}
+                              onChange={(e) =>
+                                set(
+                                  'valor_medio_regiao',
+                                  e.target.value === '' ? 0 : Number(e.target.value),
+                                )
+                              }
+                            />
+                          </div>
+
+                          <EscolhaPQ
+                            id="documentacao-completa"
+                            rotulo="DOCUMENTAÇÃO: está completa?"
+                            ajuda="Guia Amarela com validade de 3 meses, KMZ, Matrícula (desejável)."
+                            opcoes={['Sim', 'Não']}
+                            valor={draft.documentacao_completa}
+                            onChange={(v) => set('documentacao_completa', v)}
+                          />
+
+                          <EscolhaPQ
+                            id="qualificacao-resultado"
+                            rotulo="* O terreno está"
+                            opcoes={['Pré-Qualificado', 'Desqualificado']}
+                            valor={draft.qualificacao_resultado}
+                            onChange={(v) => set('qualificacao_resultado', v)}
+                            vertical
+                          />
+                        </div>
+                      </Secao>
+                    )}
+                    {draft.fase === 'Qualificação' && (
+                      <Secao titulo="Qualificação">
+                        <div className="space-y-5 sm:col-span-2">
+                          <p className="text-xs font-semibold text-slate-500">
+                            Quantidade de Unidades
+                          </p>
+
+                          <EscolhaPQ
+                            id="doc-completa-qualificacao"
+                            rotulo="DOCUMENTAÇÃO ESTÁ COMPLETA"
+                            ajuda="Matrícula é documento obrigatório."
+                            opcoes={['Sim', 'Não']}
+                            rotulos={{ Sim: 'SIM', Não: 'NÃO' }}
+                            valor={draft.doc_completa_qualificacao}
+                            onChange={(v) => set('doc_completa_qualificacao', v)}
+                            vertical
+                          />
+
+                          <TextoPQ
+                            id="documentacao-observacoes"
+                            rotulo="DOCUMENTAÇÃO - OBSERVAÇÕES"
+                            valor={draft.documentacao_observacoes}
+                            onChange={(v) => set('documentacao_observacoes', v)}
+                          />
+
+                          <EscolhaPQ
+                            id="viabilidade-preenchida"
+                            rotulo="* Viabilidade preenchida?"
+                            opcoes={['Sim', 'Não']}
+                            rotulos={{ Sim: 'SIM', Não: 'NÃO' }}
+                            valor={draft.viabilidade_previa}
+                            onChange={(v) => set('viabilidade_previa', v)}
+                          />
+
+                          <NumeroPQ
+                            id="num-uh"
+                            rotulo="* Número de Unidades - Viabilidade"
+                            valor={draft.num_uh}
+                            onChange={(v) => set('num_uh', v)}
+                          />
+                          <NumeroPQ
+                            id="valor-venda-medio"
+                            rotulo="* Valor de Venda Médio (visão Blendi) - Viabilidade"
+                            valor={draft.valor_venda_medio_blendi}
+                            onChange={(v) => set('valor_venda_medio_blendi', v)}
+                          />
+                          <NumeroPQ
+                            id="custo-obra-m2"
+                            rotulo="* Custo de obra/m² - Viabilidade"
+                            valor={draft.custo_obra_m2}
+                            onChange={(v) => set('custo_obra_m2', v)}
+                          />
+                          <NumeroPQ
+                            id="margem-liquida"
+                            rotulo="* Margem líquida - Viabilidade"
+                            valor={draft.margem_liquida_percentual}
+                            onChange={(v) => set('margem_liquida_percentual', v)}
+                          />
+
+                          <AnexosPorTipo
+                            rotulo="Copy of Anexos"
+                            documentos={documents.filter((d) => d.tipo === 'qualificacao')}
+                            enviando={uploading === 'qualificacao'}
+                            podeExcluir={podeExcluir}
+                            excluindo={deletingAnexo}
+                            onEnviar={(files) => upload(files, 'qualificacao')}
+                            onExcluir={(id) => setConfirmExcluirId(id)}
+                            textoAdicionar="+ Adicionar novos arquivos"
+                          />
+
+                          <BlocoInfra infra={draft.infra || {}} onChange={(v) => set('infra', v)} />
+
+                          <EscolhaPQ
+                            id="terreno-qualificado"
+                            rotulo="* TERRENO ESTÁ QUALIFICADO?"
+                            opcoes={['Sim', 'Não']}
+                            valor={draft.terreno_qualificado}
+                            onChange={(v) => set('terreno_qualificado', v)}
+                          />
+
+                          <TextoPQ
+                            id="observacoes-terreno"
+                            rotulo="Observações sobre o Terreno"
+                            valor={draft.observacoes_terreno}
+                            onChange={(v) => set('observacoes_terreno', v)}
+                          />
+                        </div>
+                      </Secao>
+                    )}
+                    {draft.fase === 'Negócio Fechado' && (
+                      <Secao titulo="Negócio Fechado">
+                        <div className="space-y-5 sm:col-span-2">
+                          <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50/60 p-4">
+                            <p className="text-sm font-semibold text-slate-800">
+                              Viabilidade Negócio Fechado
+                            </p>
+                            <DataPQ
+                              id="data-viabilidade-negocio"
+                              rotulo="Data da viabilidade"
+                              valor={draft.data_viabilidade_negocio}
+                              onChange={(v) => set('data_viabilidade_negocio', v)}
+                            />
+                            <AnexosPorTipo
+                              rotulo="Planilha da viabilidade (Excel)"
+                              aceita=".xlsx,.xls,.xlsm,.xlsb"
+                              documentos={documents.filter((d) => d.tipo === 'viabilidade_negocio')}
+                              enviando={uploading === 'viabilidade_negocio'}
+                              podeExcluir={podeExcluir}
+                              excluindo={deletingAnexo}
+                              onEnviar={(files) => upload(files, 'viabilidade_negocio')}
+                              onExcluir={(id) => setConfirmExcluirId(id)}
+                              textoAdicionar="+ Anexar planilha"
+                            />
+                          </div>
+                          <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50/60 p-4">
+                            <p className="text-sm font-semibold text-slate-800">
+                              Viabilidade Empreendimento
+                            </p>
+                            <DataPQ
+                              id="data-viabilidade-empreendimento"
+                              rotulo="Data da viabilidade"
+                              valor={draft.data_viabilidade_empreendimento}
+                              onChange={(v) => set('data_viabilidade_empreendimento', v)}
+                            />
+                            <AnexosPorTipo
+                              rotulo="Planilha da viabilidade (Excel)"
+                              aceita=".xlsx,.xls,.xlsm,.xlsb"
+                              documentos={documents.filter(
+                                (d) => d.tipo === 'viabilidade_empreendimento',
+                              )}
+                              enviando={uploading === 'viabilidade_empreendimento'}
+                              podeExcluir={podeExcluir}
+                              excluindo={deletingAnexo}
+                              onEnviar={(files) => upload(files, 'viabilidade_empreendimento')}
+                              onExcluir={(id) => setConfirmExcluirId(id)}
+                              textoAdicionar="+ Anexar planilha"
+                            />
+                          </div>
+                          <ComparativoViabilidades
+                            documentos={documents}
+                            dataNegocio={draft.data_viabilidade_negocio}
+                            dataEmpreendimento={draft.data_viabilidade_empreendimento}
+                          />
+                        </div>
+                      </Secao>
+                    )}
+                    {(draft.fase === 'Estudo de Implantação' ||
+                      draft.fase === 'Estudo de Massa') && (
+                      <Secao titulo="Estudo de Implantação">
+                        <div className="space-y-5 sm:col-span-2">
+                          <EscolhaPQ
+                            id="enviado-estudo"
+                            rotulo="Enviado para estudo?"
+                            opcoes={['Sim', 'Não']}
+                            rotulos={{ Sim: 'SIM', Não: 'NÃO' }}
+                            valor={draft.enviado_estudo}
+                            onChange={(v) => set('enviado_estudo', v)}
+                          />
+                          <div className="space-y-2">
+                            <RotuloPQ htmlFor="campo-pq-link-trello">
+                              * Link Trello - Produto
+                            </RotuloPQ>
+                            <Input
+                              id="campo-pq-link-trello"
+                              type="url"
+                              placeholder="Digite aqui ..."
+                              value={draft.link_trello || ''}
+                              onChange={(e) => set('link_trello', e.target.value)}
+                              autoComplete="off"
+                            />
+                          </div>
+                          <DataPQ
+                            id="data-envio-estudo"
+                            rotulo="Data de envio:"
+                            valor={draft.data_envio_estudo}
+                            onChange={(v) => set('data_envio_estudo', v)}
+                          />
+                          <div className="space-y-2">
+                            <RotuloPQ htmlFor="campo-pq-resumo-estudo">Resumo Estudo</RotuloPQ>
+                            <ul className="list-disc space-y-1 pl-5 text-xs text-slate-500">
+                              <li>Área do terreno</li>
+                              <li>Área útil do terreno</li>
+                              <li>Produto</li>
+                              <li>Número de unidades</li>
+                              <li>Observação</li>
+                            </ul>
+                            <Textarea
+                              id="campo-pq-resumo-estudo"
+                              placeholder="Digite aqui ..."
+                              rows={3}
+                              value={draft.resumo_estudo || ''}
+                              onChange={(e) => set('resumo_estudo', e.target.value)}
+                            />
+                          </div>
+                          <DataPQ
+                            id="data-entrega-estudo"
+                            rotulo="Data de entrega do Estudo"
+                            valor={draft.data_entrega_estudo}
+                            onChange={(v) => set('data_entrega_estudo', v)}
+                          />
+                          <NumeroPQ
+                            id="num-unidades-estudo"
+                            rotulo="* Número de Unidades Estudo - PRODUTO"
+                            valor={draft.num_unidades_estudo}
+                            onChange={(v) => set('num_unidades_estudo', v)}
+                          />
+                          <div className="space-y-2">
+                            <RotuloPQ htmlFor="campo-pq-tipologia">* TIPOLOGIA</RotuloPQ>
+                            <Select
+                              value={draft.tipologia || ''}
+                              onValueChange={(v) => set('tipologia', v)}
+                            >
+                              <SelectTrigger id="campo-pq-tipologia">
+                                <SelectValue placeholder="Escolha uma opção" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {opcoesTipologia.length === 0 && (
+                                  <p className="px-2 py-1.5 text-xs text-slate-500">
+                                    Opções ainda não cadastradas
+                                  </p>
+                                )}
+                                {opcoesTipologia.map((o) => (
+                                  <SelectItem key={o} value={o}>
+                                    {o}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div className="space-y-2">
+                            <RotuloPQ htmlFor="campo-pq-percentual-vagas">
+                              Porcentagem de vaga
+                            </RotuloPQ>
+                            <div className="relative">
+                              <Input
+                                id="campo-pq-percentual-vagas"
+                                type="number"
+                                inputMode="decimal"
+                                step="any"
+                                placeholder="Digite aqui ..."
+                                className="pr-9"
+                                value={
+                                  draft.percentual_vagas_estudo === null ||
+                                  draft.percentual_vagas_estudo === undefined
+                                    ? ''
+                                    : String(draft.percentual_vagas_estudo)
+                                }
+                                onChange={(e) =>
+                                  set(
+                                    'percentual_vagas_estudo',
+                                    e.target.value === '' ? null : Number(e.target.value),
+                                  )
+                                }
+                              />
+                              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">
+                                %
+                              </span>
+                            </div>
+                          </div>
+
+                          <BlocoInfra infra={draft.infra || {}} onChange={(v) => set('infra', v)} />
+
+                          <div className="space-y-2">
+                            <RotuloPQ htmlFor="campo-pq-motivo-descarte-estudo">
+                              Motivo de Descarte - Estudo de Implantação
+                            </RotuloPQ>
+                            <Input
+                              id="campo-pq-motivo-descarte-estudo"
+                              placeholder="Digite aqui ..."
+                              value={draft.motivo_descarte_estudo || ''}
+                              onChange={(e) => set('motivo_descarte_estudo', e.target.value)}
+                              autoComplete="off"
+                            />
+                          </div>
+                        </div>
+                      </Secao>
+                    )}
+                    {draft.fase === 'Proposta' && (
+                      <Secao titulo="Desenvolvimento de Proposta">
+                        <div className="space-y-5 sm:col-span-2">
+                          <DataPQ
+                            id="data-envio-proposta"
+                            rotulo="* Data de Envio Proposta"
+                            valor={draft.data_envio_proposta}
+                            onChange={(v) => set('data_envio_proposta', v)}
+                          />
+                          <NumeroPQ
+                            id="ticket-medio-proprietario"
+                            rotulo="Ticket Médio - Visão proprietário"
+                            valor={draft.ticket_medio_proprietario}
+                            onChange={(v) => set('ticket_medio_proprietario', v)}
+                          />
+                          <NumeroPQ
+                            id="ticket-medio-blendi"
+                            rotulo="* Ticket Médio - Visão Blendi"
+                            valor={draft.ticket_medio_blendi}
+                            onChange={(v) => set('ticket_medio_blendi', v)}
+                          />
+                          <MultiplaPQ
+                            id="formato-pagamento"
+                            rotulo="* Proposta"
+                            opcoes={FORMATOS_PAGAMENTO_PROPOSTA}
+                            rotulos={{
+                              Física: 'Permuta Física',
+                              Financeira: 'Permuta Financeira',
+                              Torna: 'Torna',
+                            }}
+                            selecionados={formatosPagamento}
+                            onChange={(v) => set('formato_pagamento', v)}
+                          />
+                          <NumeroPQ
+                            id="percentual-liquido-vgv"
+                            rotulo="* Proposta - % líquido do VGV"
+                            valor={draft.percentual_liquido_vgv_proposta}
+                            onChange={(v) => set('percentual_liquido_vgv_proposta', v)}
+                          />
+                          <NumeroPQ
+                            id="valor-proposta"
+                            rotulo="* Proposta - R$ Total."
+                            valor={draft.valor_proposta}
+                            onChange={(v) => set('valor_proposta', v)}
+                          />
+                          <NumeroPQ
+                            id="vgv-total-blendi"
+                            rotulo="VGV Total - Visão Blendi"
+                            valor={draft.vgv_empreendimento_blendi}
+                            onChange={(v) => set('vgv_empreendimento_blendi', v)}
+                          />
+                          <PercentualPQ
+                            id="custo-terreno-vgv"
+                            rotulo="Custo do terreno X VGV"
+                            valor={draft.custo_terreno_vgv_proposta}
+                            onChange={(v) => set('custo_terreno_vgv_proposta', v ?? undefined)}
+                          />
+                          <NumeroPQ
+                            id="margem-liquida-proposta"
+                            rotulo="* Margem Líquida - %"
+                            valor={draft.margem_liquida_proposta}
+                            onChange={(v) => set('margem_liquida_proposta', v)}
+                          />
+                          <TextoPQ
+                            id="observacoes-proposta"
+                            rotulo="Observações sobre o Desenvolvimento de Proposta"
+                            valor={draft.observacoes_proposta}
+                            onChange={(v) => set('observacoes_proposta', v)}
+                          />
+                          <DataPQ
+                            id="solicitacao-viabilidades"
+                            rotulo="Solicitação Viabilidades (Copel e Sanepar)"
+                            valor={draft.data_solicitacao_viabilidade_concessionarias}
+                            onChange={(v) => set('data_solicitacao_viabilidade_concessionarias', v)}
+                          />
+                          <EscolhaPQ
+                            id="proposta-aceita"
+                            rotulo="* Proposta Aceita?"
+                            opcoes={['Sim', 'Não']}
+                            valor={draft.proposta_aceita}
+                            onChange={(v) => set('proposta_aceita', v)}
+                            vertical
+                          />
+                        </div>
+                      </Secao>
+                    )}
+                    {draft.fase === 'Contrato' && (
+                      <Secao titulo="Contrato">
+                        <Campo
+                          label="Data de envio ao proprietário"
+                          id="campo-data-envio-proprietario"
                         >
-                          <SelectTrigger id="select-motivo-descarte" className="bg-white">
-                            <SelectValue placeholder="Selecione o motivo" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {motivosDescarte.map((motivo) => (
-                              <SelectItem key={motivo} value={motivo}>
-                                {motivo}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <p className="mt-1.5 text-xs text-slate-500">
-                          Exigido ao mover o terreno para uma fase de descarte. A lista vem da
-                          coleção <code>motivos_descarte</code>.
-                        </p>
-                      </div>
-                    </Secao>
+                          <Input
+                            id="campo-data-envio-proprietario"
+                            type="date"
+                            value={valorData(draft.data_envio_proprietario)}
+                            onChange={(e) => set('data_envio_proprietario', e.target.value)}
+                          />
+                        </Campo>
+                        <Campo label="Data de assinatura do contrato" id="campo-data-assinatura">
+                          <Input
+                            id="campo-data-assinatura"
+                            type="date"
+                            value={valorData(draft.data_assinatura_contrato)}
+                            onChange={(e) => set('data_assinatura_contrato', e.target.value)}
+                          />
+                        </Campo>
+                        <ListaCheckbox
+                          id="campo-formato-garantia"
+                          legenda="Garantias (fiador, seguro garantia, carta fiança e outras)"
+                          opcoes={FORMATOS_GARANTIA_CAIXA}
+                          selecionados={formatosGarantia}
+                          onToggle={(v) => toggleLista('formato_garantia_caixa', v)}
+                        />
+                        <Campo
+                          label="Contrato assinado?"
+                          id="campo-contrato-assinado"
+                          className="sm:col-span-2"
+                        >
+                          <Select
+                            value={draft.contrato_assinado || ''}
+                            onValueChange={(v) => set('contrato_assinado', v)}
+                          >
+                            <SelectTrigger id="campo-contrato-assinado" className="bg-white">
+                              <SelectValue placeholder="Selecione" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="Sim">Sim</SelectItem>
+                              <SelectItem value="Não">Não</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </Campo>
+                      </Secao>
+                    )}
+                    {isDiscarded && (
+                      <Secao titulo="Motivo do descarte">
+                        <div id="campo-motivo-descarte" className="sm:col-span-2">
+                          <div className="mb-1 flex items-center justify-between gap-2">
+                            <Label
+                              htmlFor="select-motivo-descarte"
+                              className="text-xs font-medium text-slate-600"
+                            >
+                              Motivo do descarte (por fase)
+                            </Label>
+                            {podeExcluir && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 gap-1 px-2 text-xs text-emerald-700 hover:bg-emerald-50"
+                                onClick={() => setNovoMotivoOpen(true)}
+                              >
+                                <Plus className="size-3.5" /> Novo motivo
+                              </Button>
+                            )}
+                          </div>
+                          <Select
+                            value={draft.motivo_descarte || ''}
+                            onValueChange={(v) => set('motivo_descarte', v)}
+                          >
+                            <SelectTrigger id="select-motivo-descarte" className="bg-white">
+                              <SelectValue placeholder="Selecione o motivo" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {motivosDescarte.map((motivo) => (
+                                <SelectItem key={motivo} value={motivo}>
+                                  {motivo}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <p className="mt-1.5 text-xs text-slate-500">
+                            Exigido ao mover o terreno para uma fase de descarte. A lista vem da
+                            coleção <code>motivos_descarte</code>.
+                          </p>
+                        </div>
+                      </Secao>
+                    )}
 
                     <Secao titulo="Observações">
                       <div className="sm:col-span-2">
@@ -1379,125 +2510,68 @@ export default function TerrenoSheet({ terreno, open, onOpenChange, onUpdated, o
                   </div>
                 </div>
 
-                {/* COLUNA 2: COMENTÁRIOS */}
-                <div className="border-r bg-slate-50/60">
-                  <div className="flex h-full flex-col p-5 md:p-8">
-                    <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-800">
-                      <MessageSquare className="size-4 text-emerald-600" />
-                      Comentários ({comments.length})
-                    </h3>
-                    <div className="mb-4 flex gap-2">
-                      <Textarea
-                        value={comment}
-                        onChange={(e) => setComment(e.target.value)}
-                        placeholder="Escreva um comentário…"
-                        aria-label="Novo comentário"
-                        className="min-h-16"
-                      />
-                      <Button
-                        size="icon"
-                        className="mt-auto size-9 shrink-0 bg-[#5DB334] text-white hover:bg-[#4E9D2A]"
-                        onClick={submitComment}
-                        disabled={commenting || !comment.trim()}
-                        aria-label="Publicar comentário"
-                      >
-                        {commenting ? (
-                          <Loader2 className="size-4 animate-spin" />
-                        ) : (
-                          <Send className="size-4" />
-                        )}
-                      </Button>
-                    </div>
-                    <div className="space-y-3">
-                      {comments.length === 0 && (
-                        <p className="text-sm text-slate-500">Nenhum comentário ainda.</p>
-                      )}
-                      {comments.map((c) => (
-                        <div
-                          key={c.id}
-                          className="rounded-xl border border-slate-200 bg-white p-3 shadow-xs"
-                        >
-                          <div className="mb-1 flex items-center justify-between gap-2 text-xs text-slate-500">
-                            <span className="font-medium text-slate-700">
-                              {c.expand?.user?.name || 'Usuário'}
-                            </span>
-                            <span>{new Date(c.created).toLocaleString('pt-BR')}</span>
-                          </div>
-                          <p className="whitespace-pre-wrap text-sm text-slate-700">{c.conteudo}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* COLUNA 3: ANEXOS + HISTÓRICO DE FASES */}
-                <div className="bg-slate-50/60">
-                  <div className="space-y-6 p-5 md:p-8">
+                {/* COLUNA 3: COMENTÁRIOS + HISTÓRICO */}
+                <div className="scrollbar-filtro bg-slate-50/60 xl:min-h-0 xl:overflow-y-auto">
+                  <div className="space-y-6 p-5 md:p-6">
+                    {FASES_COM_PROPOSTAS.includes(draft.fase) && (
+                      <>
+                        <PropostasRealizadas
+                          terreno={draft}
+                          podeRegistrar={draft.fase === 'Proposta'}
+                          podeExcluir={podeExcluir}
+                        />
+                        <Separator />
+                      </>
+                    )}
+                    <MercadoDaCidade cidade={draft.cidade} />
+                    {draft.cidade && <Separator />}
                     <section>
                       <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-800">
-                        <Paperclip className="size-4 text-emerald-600" />
-                        Anexos
+                        <MessageSquare className="size-4 text-emerald-600" />
+                        Comentários ({comments.length})
                       </h3>
-                      <label className="mb-3 flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-white px-3 py-4 text-xs font-medium text-slate-500 hover:border-emerald-400 hover:text-emerald-700">
-                        {uploading ? (
-                          <Loader2 className="size-4 animate-spin" />
-                        ) : (
-                          <Paperclip className="size-4" />
-                        )}
-                        {uploading ? 'Enviando…' : 'Enviar arquivos (imagens, PDF, KMZ/KML)'}
-                        <input
-                          type="file"
-                          multiple
-                          className="sr-only"
-                          onChange={(e) => {
-                            void upload(e.target.files)
-                            e.target.value = ''
-                          }}
+                      <div className="mb-4 flex gap-2">
+                        <Textarea
+                          value={comment}
+                          onChange={(e) => setComment(e.target.value)}
+                          placeholder="Escreva um comentário…"
+                          aria-label="Novo comentário"
+                          className="min-h-16"
                         />
-                      </label>
-                      <div className="space-y-2">
-                        {documents.length === 0 && (
-                          <p className="text-sm text-slate-500">Nenhum anexo.</p>
+                        <Button
+                          size="icon"
+                          className="mt-auto size-9 shrink-0 bg-[#5DB334] text-white hover:bg-[#4E9D2A]"
+                          onClick={submitComment}
+                          disabled={commenting || !comment.trim()}
+                          aria-label="Publicar comentário"
+                        >
+                          {commenting ? (
+                            <Loader2 className="size-4 animate-spin" />
+                          ) : (
+                            <Send className="size-4" />
+                          )}
+                        </Button>
+                      </div>
+                      <div className="space-y-3">
+                        {comments.length === 0 && (
+                          <p className="text-sm text-slate-500">Nenhum comentário ainda.</p>
                         )}
-                        {documents.map((doc) => {
-                          const arquivos = Array.isArray(doc.arquivo) ? doc.arquivo : [doc.arquivo]
-                          return arquivos.filter(Boolean).map((arquivo) => (
-                            <div
-                              key={`${doc.id}-${arquivo}`}
-                              className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-xs"
-                            >
-                              <FileText className="size-4 shrink-0 text-slate-400" />
-                              <div className="min-w-0 flex-1">
-                                <p className="truncate text-xs font-medium text-slate-700">
-                                  {arquivo}
-                                </p>
-                                <p className="text-[10px] text-slate-400">
-                                  {new Date(doc.created).toLocaleDateString('pt-BR')}
-                                </p>
-                              </div>
-                              <a
-                                href={urlDocumento(doc, arquivo)}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-emerald-700"
-                                aria-label={`Baixar ${arquivo}`}
-                              >
-                                <Download className="size-4" />
-                              </a>
-                              {podeExcluir && (
-                                <button
-                                  type="button"
-                                  className="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                                  onClick={() => setConfirmExcluirId(doc.id)}
-                                  aria-label={`Excluir ${arquivo}`}
-                                  disabled={deletingAnexo}
-                                >
-                                  <Trash2 className="size-4" />
-                                </button>
-                              )}
+                        {comments.map((c) => (
+                          <div
+                            key={c.id}
+                            className="rounded-xl border border-slate-200 bg-white p-3 shadow-xs"
+                          >
+                            <div className="mb-1 flex items-center justify-between gap-2 text-xs text-slate-500">
+                              <span className="font-medium text-slate-700">
+                                {c.expand?.user?.name || 'Usuário'}
+                              </span>
+                              <span>{new Date(c.created).toLocaleString('pt-BR')}</span>
                             </div>
-                          ))
-                        })}
+                            <p className="whitespace-pre-wrap text-sm text-slate-700">
+                              {c.conteudo}
+                            </p>
+                          </div>
+                        ))}
                       </div>
                     </section>
 
@@ -1521,7 +2595,18 @@ export default function TerrenoSheet({ terreno, open, onOpenChange, onUpdated, o
                                 <span className="mx-1.5 text-slate-400">→</span>
                                 <span className="font-medium text-emerald-700">{h.fase_nova}</span>
                               </p>
+                              {h.observacao && (
+                                <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-amber-700">
+                                  <AlertTriangle className="size-3.5 shrink-0" />
+                                  {h.observacao}
+                                </p>
+                              )}
                               <p className="text-[10px] text-slate-400">
+                                <span className="font-medium text-slate-500">
+                                  {h.expand?.alterado_por?.name ||
+                                    (h.alterado_por ? 'Usuário' : 'Autor não registrado')}
+                                </span>
+                                {' · '}
                                 {new Date(h.created).toLocaleString('pt-BR')}
                               </p>
                             </div>

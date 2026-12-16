@@ -91,6 +91,7 @@ const CAMPOS_MULTIPLOS: Record<string, string[]> = {
   terrenos: ['formato_pagamento', 'formato_garantia_caixa', 'condicao_negociacao'],
   terrenos_prospeccao_ativa: ['etiquetas', 'anexos'],
   documentos: ['arquivo'],
+  empreendimentos_mercado: ['anexos'],
 }
 
 const TABELA: Record<string, string> = { users: 'usuarios', _pb_users_auth_: 'usuarios' }
@@ -354,6 +355,7 @@ async function expandir<T>(colecao: string, itens: T[], expand?: string): Promis
 const CAMPOS_ARQUIVO: Record<string, string[]> = {
   documentos: ['arquivo'],
   terrenos_prospeccao_ativa: ['anexos', 'arquivo_kmz'],
+  empreendimentos_mercado: ['anexos'],
   usuarios: ['avatar'],
 }
 

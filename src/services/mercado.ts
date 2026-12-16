@@ -1,0 +1,168 @@
+import pb from '@/lib/pocketbase/client'
+import { listarPaginado } from '@/lib/pocketbase/paginate'
+import type { EmpreendimentoMercado, EmpreendimentoMercadoInput } from '@/types/mercado'
+
+const COLECAO = 'empreendimentos_mercado'
+
+/**
+ * Números opcionais: no schema do cliente estão como texto para que "vazio" volte
+ * como vazio, e não como 0 (0 unidades disponíveis significa esgotado).
+ */
+const numeroOpcional = (v: unknown): number | null => {
+  if (v === null || v === undefined || v === '') return null
+  const n = Number(v)
+  return Number.isFinite(n) ? n : null
+}
+
+export function normalizar(e: EmpreendimentoMercado): EmpreendimentoMercado {
+  return {
+    ...e,
+    latitude: numeroOpcional(e.latitude),
+    longitude: numeroOpcional(e.longitude),
+    total_unidades: numeroOpcional(e.total_unidades),
+    unidades_disponiveis: numeroOpcional(e.unidades_disponiveis),
+    tabela_vendas: Array.isArray(e.tabela_vendas) ? e.tabela_vendas : [],
+    anexos: Array.isArray(e.anexos) ? e.anexos : [],
+  }
+}
+
+export async function listarEmpreendimentosMercado(): Promise<EmpreendimentoMercado[]> {
+  const itens = await listarPaginado<EmpreendimentoMercado>(COLECAO, {
+    sort: 'cidade,nome',
+    expand: 'criado_por',
+  })
+  return itens.map(normalizar)
+}
+
+export async function salvarEmpreendimentoMercado(
+  dados: EmpreendimentoMercadoInput,
+  id?: string,
+): Promise<EmpreendimentoMercado> {
+  if (id) return normalizar(await pb.collection(COLECAO).update<EmpreendimentoMercado>(id, dados))
+  const userId = pb.authStore.record?.id
+  return normalizar(
+    await pb.collection(COLECAO).create<EmpreendimentoMercado>({ ...dados, criado_por: userId }),
+  )
+}
+
+export async function excluirEmpreendimentoMercado(id: string): Promise<void> {
+  await pb.collection(COLECAO).delete(id)
+}
+
+export async function anexarArquivosMercado(id: string, arquivos: File[]) {
+  const dados = new FormData()
+  arquivos.forEach((a) => dados.append('anexos+', a))
+  return normalizar(await pb.collection(COLECAO).update<EmpreendimentoMercado>(id, dados))
+}
+
+export async function removerAnexoMercado(id: string, nome: string) {
+  return normalizar(
+    await pb.collection(COLECAO).update<EmpreendimentoMercado>(id, { 'anexos-': nome }),
+  )
+}
+
+export function urlAnexoMercado(e: EmpreendimentoMercado, nome: string) {
+  return pb.files.getURL({ ...e, collectionName: COLECAO } as never, nome)
+}
+
+/** CEP → rua, bairro e cidade (ViaCEP, serviço público dos Correios) */
+export async function buscarCep(
+  cep: string,
+): Promise<{ logradouro: string; bairro: string; cidade: string; uf: string } | null> {
+  const digitos = cep.replace(/\D/g, '')
+  if (digitos.length !== 8) return null
+  const resp = await fetch(`https://viacep.com.br/ws/${digitos}/json/`)
+  if (!resp.ok) throw new Error('Consulta de CEP indisponível no momento.')
+  const d = (await resp.json()) as {
+    erro?: boolean
+    logradouro?: string
+    bairro?: string
+    localidade?: string
+    uf?: string
+  }
+  if (d.erro) return null
+  return {
+    logradouro: d.logradouro || '',
+    bairro: d.bairro || '',
+    cidade: d.localidade || '',
+    uf: d.uf || '',
+  }
+}
+
+export interface EnderecoBusca {
+  cep?: string
+  logradouro?: string
+  numero?: string
+  bairro?: string
+  cidade?: string
+}
+
+/**
+ * Endereço → coordenadas pelo OpenStreetMap (Nominatim).
+ * Tenta do mais preciso ao menos preciso: rua + número; rua; CEP; bairro.
+ * Retorna null quando não encontra; o usuário pode colar as coordenadas.
+ */
+export async function buscarCoordenadas(
+  e: EnderecoBusca,
+): Promise<{ lat: number; lng: number; descricao: string; precisao: string } | null> {
+  const cep = (e.cep || '').replace(/\D/g, '')
+  const cepFmt = cep.length === 8 ? `${cep.slice(0, 5)}-${cep.slice(5)}` : ''
+  const rua = (e.logradouro || '').trim()
+  const tentativas: { precisao: string; params: Record<string, string> }[] = []
+  if (rua && e.cidade)
+    tentativas.push({
+      precisao: e.numero ? 'endereço com número' : 'rua',
+      params: {
+        street: [e.numero, rua].filter(Boolean).join(' '),
+        city: e.cidade,
+        state: 'Paraná',
+        country: 'Brasil',
+        ...(cepFmt ? { postalcode: cepFmt } : {}),
+      },
+    })
+  if (rua && e.cidade && e.numero)
+    tentativas.push({
+      precisao: 'rua',
+      params: { street: rua, city: e.cidade, state: 'Paraná', country: 'Brasil' },
+    })
+  if (cepFmt)
+    tentativas.push({ precisao: 'CEP', params: { postalcode: cepFmt, country: 'Brasil' } })
+  if (e.bairro && e.cidade)
+    tentativas.push({
+      precisao: 'bairro',
+      params: { q: `${e.bairro}, ${e.cidade}, Paraná, Brasil` },
+    })
+  for (const t of tentativas) {
+    const qs = new URLSearchParams({ format: 'json', limit: '1', countrycodes: 'br', ...t.params })
+    const resp = await fetch(`https://nominatim.openstreetmap.org/search?${qs}`, {
+      headers: { 'Accept-Language': 'pt-BR' },
+    })
+    if (!resp.ok) throw new Error('Serviço de mapas indisponível no momento.')
+    const dados = (await resp.json()) as { lat: string; lon: string; display_name: string }[]
+    if (dados.length)
+      return {
+        lat: Number(dados[0].lat),
+        lng: Number(dados[0].lon),
+        descricao: dados[0].display_name,
+        precisao: t.precisao,
+      }
+  }
+  return null
+}
+
+/** Atualização ao vivo da lista */
+export function observarEmpreendimentosMercado(aoMudar: () => void): () => void {
+  let cancelado = false
+  let desinscrever: (() => void) | undefined
+  pb.collection(COLECAO)
+    .subscribe('*', () => aoMudar())
+    .then((fn) => {
+      if (cancelado) fn()
+      else desinscrever = fn
+    })
+    .catch(() => undefined)
+  return () => {
+    cancelado = true
+    desinscrever?.()
+  }
+}

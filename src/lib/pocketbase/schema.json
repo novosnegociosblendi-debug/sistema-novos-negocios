@@ -680,13 +680,71 @@
           "type": "date",
           "required": false,
           "system": false
-        }
+        },
+        { "name": "doc_completa_qualificacao", "type": "text", "required": false, "system": false },
+        { "name": "documentacao_observacoes", "type": "text", "required": false, "system": false },
+        { "name": "observacoes_terreno", "type": "text", "required": false, "system": false },
+        { "name": "enviado_estudo", "type": "text", "required": false, "system": false },
+        { "name": "resumo_estudo", "type": "text", "required": false, "system": false },
+        { "name": "num_unidades_estudo", "type": "number", "required": false, "system": false },
+        { "name": "infra", "type": "json", "required": false, "system": false },
+        { "name": "percentual_vagas_estudo", "type": "number", "required": false, "system": false },
+        { "name": "percentual_liquido_vgv_proposta", "type": "number", "required": false, "system": false },
+        { "name": "margem_liquida_proposta", "type": "number", "required": false, "system": false },
+        { "name": "observacoes_proposta", "type": "text", "required": false, "system": false },
+        { "name": "custo_terreno_vgv_proposta", "type": "number", "required": false, "system": false },
+        { "name": "data_viabilidade_negocio", "type": "date", "required": false, "system": false },
+        { "name": "data_viabilidade_empreendimento", "type": "date", "required": false, "system": false }
       ],
       "indexes": [
         "CREATE INDEX idx_terrenos_fase ON terrenos (fase)",
         "CREATE INDEX idx_terrenos_corretor ON terrenos (corretor_nome)",
         "CREATE INDEX idx_terrenos_created ON terrenos (created DESC)"
       ]
+    },
+    {
+      "name": "empreendimentos_mercado",
+      "type": "base",
+      "fields": [
+        { "name": "nome", "type": "text", "required": false, "system": false },
+        { "name": "construtora", "type": "text", "required": false, "system": false },
+        { "name": "cidade", "type": "text", "required": false, "system": false },
+        { "name": "bairro", "type": "text", "required": false, "system": false },
+        { "name": "endereco", "type": "text", "required": false, "system": false },
+        { "name": "cep", "type": "text", "required": false, "system": false },
+        { "name": "logradouro", "type": "text", "required": false, "system": false },
+        { "name": "numero", "type": "text", "required": false, "system": false },
+        { "name": "latitude", "type": "text", "required": false, "system": false },
+        { "name": "longitude", "type": "text", "required": false, "system": false },
+        { "name": "status", "type": "text", "required": false, "system": false },
+        { "name": "padrao", "type": "text", "required": false, "system": false },
+        { "name": "lancamento", "type": "date", "required": false, "system": false },
+        { "name": "entrega", "type": "date", "required": false, "system": false },
+        { "name": "total_unidades", "type": "text", "required": false, "system": false },
+        { "name": "unidades_disponiveis", "type": "text", "required": false, "system": false },
+        { "name": "data_tabela", "type": "date", "required": false, "system": false },
+        { "name": "tabela_vendas", "type": "json", "required": false, "system": false },
+        { "name": "fonte", "type": "text", "required": false, "system": false },
+        { "name": "observacoes", "type": "text", "required": false, "system": false },
+        { "name": "anexos", "type": "file", "required": false, "system": false },
+        { "name": "criado_por", "type": "relation", "required": false, "system": false, "collectionRef": "users" },
+        { "name": "created", "type": "autodate", "required": false, "system": false, "autodateTriggers": ["onCreate"] },
+        { "name": "updated", "type": "autodate", "required": false, "system": false, "autodateTriggers": ["onCreate", "onUpdate"] }
+      ],
+      "indexes": []
+    },
+    {
+      "name": "propostas_terreno",
+      "type": "base",
+      "fields": [
+        { "name": "terreno", "type": "relation", "required": true, "system": false, "collectionRef": "terrenos" },
+        { "name": "numero", "type": "number", "required": false, "system": false },
+        { "name": "dados", "type": "json", "required": false, "system": false },
+        { "name": "criado_por", "type": "relation", "required": false, "system": false, "collectionRef": "users" },
+        { "name": "created", "type": "autodate", "required": false, "system": false, "autodateTriggers": ["onCreate"] },
+        { "name": "updated", "type": "autodate", "required": false, "system": false, "autodateTriggers": ["onCreate", "onUpdate"] }
+      ],
+      "indexes": []
     },
     {
       "name": "comentarios",
@@ -762,6 +820,7 @@
           "required": true,
           "system": false
         },
+        { "name": "tipo", "type": "text", "required": false, "system": false },
         {
           "name": "created",
           "type": "autodate",
@@ -809,6 +868,7 @@
           "required": true,
           "system": false
         },
+        { "name": "observacao", "type": "text", "required": false, "system": false },
         {
           "name": "alterado_por",
           "type": "relation",

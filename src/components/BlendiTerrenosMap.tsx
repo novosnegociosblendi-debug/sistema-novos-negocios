@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useId } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   Layers,
   Upload,
@@ -54,6 +55,9 @@ import {
   observarTerrenosGeo,
 } from '@/services/terrenos-geo'
 import { listarTerrenos } from '@/services/terrenos'
+import { listarEmpreendimentosMercado } from '@/services/mercado'
+import { moeda, resumirEmpreendimento } from '@/lib/mercado'
+import type { EmpreendimentoMercado } from '@/types/mercado'
 import {
   parseKmzOrKmlFile,
   calculatePolygonArea,
@@ -114,6 +118,10 @@ export default function BlendiTerrenosMap({ onSelectPipelineTerreno }: BlendiTer
   const tileLayerRef = useRef<any>(null)
   const polygonLayersGroupRef = useRef<any>(null)
   const drawLayerGroupRef = useRef<any>(null)
+  const concorrentesGroupRef = useRef<any>(null)
+  const navigate = useNavigate()
+  const [concorrentes, setConcorrentes] = useState<EmpreendimentoMercado[]>([])
+  const [mostrarConcorrentes, setMostrarConcorrentes] = useState<boolean>(true)
 
   const { toast } = useToast()
 
@@ -182,6 +190,10 @@ export default function BlendiTerrenosMap({ onSelectPipelineTerreno }: BlendiTer
     }
 
     loadAll()
+    // Concorrentes da Inteligência de Mercado (pins); falha aqui não impede o mapa
+    listarEmpreendimentosMercado()
+      .then((l) => !unmounted && setConcorrentes(l))
+      .catch((err) => console.warn('Inteligência de Mercado indisponível no mapa:', err))
 
     // Realtime observer
     const unsub = observarTerrenosGeo(async () => {
@@ -225,6 +237,7 @@ export default function BlendiTerrenosMap({ onSelectPipelineTerreno }: BlendiTer
       const drawGroup = L.featureGroup().addTo(map)
 
       polygonLayersGroupRef.current = polyGroup
+      concorrentesGroupRef.current = L.featureGroup().addTo(map)
       drawLayerGroupRef.current = drawGroup
       mapInstanceRef.current = map
 
@@ -250,6 +263,91 @@ export default function BlendiTerrenosMap({ onSelectPipelineTerreno }: BlendiTer
       }
     }
   }, [])
+
+  // Pins dos empreendimentos concorrentes (Inteligência de Mercado): ícone de prédio,
+  // resumo ao passar o mouse e, no clique, atalho para abrir o cadastro
+  useEffect(() => {
+    const L = window.L
+    const grupo = concorrentesGroupRef.current
+    if (!L || !grupo) return
+    grupo.clearLayers()
+    if (!mostrarConcorrentes) return
+    const esc = (t: unknown) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+    const dataBR = (v?: string) => {
+      const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || '')
+      return m ? `${m[3]}/${m[2]}/${m[1]}` : ''
+    }
+    const predio =
+      '<svg width="34" height="42" viewBox="0 0 34 42" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))">' +
+      '<path d="M17 41C17 41 32 26.5 32 16A15 15 0 0 0 2 16C2 26.5 17 41 17 41Z" fill="#0072ce" stroke="#fff" stroke-width="2"/>' +
+      '<rect x="10" y="7" width="14" height="18" rx="1" fill="#fff"/>' +
+      '<g fill="#0072ce"><rect x="12.5" y="9.5" width="3" height="3"/><rect x="18.5" y="9.5" width="3" height="3"/>' +
+      '<rect x="12.5" y="14.5" width="3" height="3"/><rect x="18.5" y="14.5" width="3" height="3"/>' +
+      '<rect x="15.5" y="20" width="3" height="5"/></g></svg>'
+    const icone = L.divIcon({
+      className: '',
+      html: predio,
+      iconSize: [34, 42],
+      iconAnchor: [17, 41],
+      popupAnchor: [0, -38],
+      tooltipAnchor: [0, -38],
+    })
+    const linha = (k: string, v: string) =>
+      `<div style="display:flex;justify-content:space-between;gap:14px"><span style="color:#64748b">${esc(k)}</span><strong>${esc(v)}</strong></div>`
+    for (const e of concorrentes) {
+      if (typeof e.latitude !== 'number' || typeof e.longitude !== 'number') continue
+      const r = resumirEmpreendimento(e)
+      const tipologias = [
+        ...new Set((e.tabela_vendas || []).map((l) => l.tipologia?.trim()).filter(Boolean)),
+      ]
+      const valor =
+        r.precoMin === null
+          ? ''
+          : r.precoMin === r.precoMax
+            ? moeda(r.precoMin)
+            : `${moeda(r.precoMin)} a ${moeda(r.precoMax)}`
+      const resumo = [
+        ['Unidades', e.total_unidades != null ? String(e.total_unidades) : ''],
+        ['Tipologia', tipologias.slice(0, 3).join(', ') + (tipologias.length > 3 ? '…' : '')],
+        ['Valor de venda', valor],
+        ['Lançamento', dataBR(e.lancamento)],
+        ['Previsão de entrega', dataBR(e.entrega)],
+      ]
+        .filter(([, v]) => v)
+        .map(([k, v]) => linha(k, v))
+        .join('')
+      const titulo = `<div style="font-size:11px;font-weight:700;color:#0072ce;text-transform:uppercase;letter-spacing:.04em">Concorrente</div><div style="font-size:14px;font-weight:700;margin:2px 0 6px">${esc(e.nome)}</div>`
+      const detalhes = [
+        ['Construtora', e.construtora || ''],
+        ['Local', [e.bairro, e.cidade].filter(Boolean).join(' · ')],
+        ['Status', [e.status, e.padrao].filter(Boolean).join(' · ')],
+        ['Ticket médio', r.ticketMedio !== null ? moeda(r.ticketMedio) : ''],
+        ['R$/m² médio', r.m2Medio !== null ? moeda(r.m2Medio) : ''],
+        ['Tabela de', dataBR(e.data_tabela)],
+      ]
+        .filter(([, v]) => v)
+        .map(([k, v]) => linha(k, v))
+        .join('')
+      const link = `/inteligencia-mercado?abrir=${encodeURIComponent(e.id)}`
+      const marcador = L.marker([e.latitude, e.longitude], { icon: icone })
+        .bindTooltip(
+          `<div style="font-size:12px;min-width:220px;color:#3c3c3b">${titulo}${resumo || '<span style="color:#64748b">Sem dados da tabela de vendas</span>'}<div style="margin-top:6px;font-size:11px;color:#64748b">Clique para mais detalhes</div></div>`,
+          { direction: 'top', opacity: 1, className: 'leaflet-custom-tooltip' },
+        )
+        .bindPopup(
+          `<div style="font-size:12px;min-width:240px;color:#3c3c3b">${titulo}${resumo}${detalhes ? `<div style="border-top:1px solid #e3e6eb;margin:6px 0"></div>${detalhes}` : ''}<a href="${link}" data-abrir-mercado="${esc(e.id)}" style="display:block;margin-top:10px;padding:7px 10px;border-radius:8px;background:#0a6821;color:#fff;font-weight:600;text-align:center;text-decoration:none">Abrir na Inteligência de Mercado →</a></div>`,
+        )
+      marcador.on('popupopen', (ev: any) => {
+        marcador.closeTooltip()
+        const a = ev.popup.getElement()?.querySelector('a[data-abrir-mercado]')
+        a?.addEventListener('click', (clique: MouseEvent) => {
+          clique.preventDefault()
+          navigate(link)
+        })
+      })
+      marcador.addTo(grupo)
+    }
+  }, [concorrentes, mostrarConcorrentes, navigate])
 
   // Switch Tile Basemap
   useEffect(() => {
@@ -870,6 +968,24 @@ export default function BlendiTerrenosMap({ onSelectPipelineTerreno }: BlendiTer
           >
             <FolderOpen className="size-3.5" />
             <span className="hidden md:inline">Terrenos ({polygons.length})</span>
+          </Button>
+
+          {/* CONCORRENTES (ESTUDO DE MERCADO) */}
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setMostrarConcorrentes((v) => !v)}
+            aria-pressed={mostrarConcorrentes}
+            className={`border-white/20 text-xs h-8 gap-1.5 ${
+              mostrarConcorrentes
+                ? 'bg-[#0072ce]/30 text-sky-200 border-[#0072ce]/60'
+                : 'bg-white/5 text-white hover:bg-white/15'
+            }`}
+          >
+            <MapPin className="size-3.5" />
+            <span className="hidden md:inline">
+              Concorrentes ({concorrentes.filter((c) => typeof c.latitude === 'number').length})
+            </span>
           </Button>
         </div>
       </div>

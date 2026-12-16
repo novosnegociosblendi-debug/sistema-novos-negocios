@@ -163,6 +163,14 @@ export interface Terreno {
   prioridade: Prioridade | ''
   origem_lead: string
   primeira_vez: string
+  doc_completa_qualificacao?: string
+  documentacao_observacoes?: string
+  observacoes_terreno?: string
+  enviado_estudo?: string
+  resumo_estudo?: string
+  num_unidades_estudo?: number
+  infra?: InfraQualificacao | null
+  percentual_vagas_estudo?: number | null
   cidade_estrategica: string
   zoneamento: string
   max_pavimentos: string
@@ -228,6 +236,10 @@ export interface Terreno {
   ticket_medio_blendi?: number
   vgv_empreendimento_blendi?: number
   proposta_aceita?: 'Sim' | 'Não' | string
+  percentual_liquido_vgv_proposta?: number
+  margem_liquida_proposta?: number
+  observacoes_proposta?: string
+  custo_terreno_vgv_proposta?: number
   motivo_descarte_proposta?: MotivoDescarteProposta | string
 
   // 4. CONTRATO
@@ -247,6 +259,8 @@ export interface Terreno {
   valor_final_terreno?: number
   valor_final_m2?: number
   valor_final_proposta_negocio?: number
+  data_viabilidade_negocio?: string
+  data_viabilidade_empreendimento?: string
 
   created: string
   updated: string
@@ -261,10 +275,22 @@ export interface Comentario {
   expand?: { user?: { name?: string; email?: string } }
 }
 
+/** Tipo do anexo no Formulário Inicial */
+export type TipoDocumento =
+  | 'parametros_urbanisticos'
+  | 'kmz'
+  | 'matricula'
+  | 'fotos'
+  | 'qualificacao'
+  | 'viabilidade_negocio'
+  | 'viabilidade_empreendimento'
+  | 'outros'
+
 export interface Documento {
   id: string
   terreno: string
   arquivo: string | string[]
+  tipo?: TipoDocumento
   created: string
 }
 
@@ -273,7 +299,10 @@ export interface HistoricoFase {
   terreno?: string
   fase_anterior: string
   fase_nova: string
+  observacao?: string
+  alterado_por?: string
   created: string
+  expand?: { alterado_por?: { id: string; name?: string } }
 }
 
 export type TerrenoInput = Omit<
@@ -282,4 +311,53 @@ export type TerrenoInput = Omit<
 > & {
   descartado_em?: string
   data_descarte?: string
+}
+
+/** Bloco "Infra" da Qualificação (gravado como JSON em terrenos.infra) */
+export interface InfraQualificacao {
+  data_carta_copel?: string
+  data_carta_sanepar?: string
+  data_carta_drenagem?: string
+  solicitacoes?: string[]
+  sanepar_tem_extensao?: string
+  sanepar_tamanho_agua?: number | null
+  sanepar_custo_agua?: number | null
+  sanepar_tamanho_esgoto?: number | null
+  sanepar_custo_esgoto?: number | null
+  copel_tem_extensao?: string
+  copel_tamanho?: number | null
+  copel_custo?: number | null
+  drenagem_tem_extensao?: string
+  drenagem_tamanho?: number | null
+  drenagem_custo?: number | null
+  diretriz_solicitada?: string
+  diretriz_execucao?: string
+  diretriz_tamanho?: number | null
+  diretriz_custo?: number | null
+}
+
+/** Cópia dos campos da fase Proposta guardada em "Registrar proposta" */
+export interface DadosProposta {
+  data_envio_proposta?: string
+  ticket_medio_proprietario?: number | null
+  ticket_medio_blendi?: number | null
+  formato_pagamento?: string[]
+  percentual_liquido_vgv_proposta?: number | null
+  valor_proposta?: number | null
+  vgv_empreendimento_blendi?: number | null
+  custo_terreno_vgv_proposta?: number | null
+  margem_liquida_proposta?: number | null
+  observacoes_proposta?: string
+  data_solicitacao_viabilidade_concessionarias?: string
+  proposta_aceita?: string
+}
+
+export interface PropostaRegistrada {
+  id: string
+  terreno: string
+  numero: number
+  dados: DadosProposta
+  criado_por?: string
+  created: string
+  expand?: { criado_por?: { id: string; name?: string } }
 }

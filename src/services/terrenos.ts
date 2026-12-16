@@ -1,6 +1,15 @@
 import pb from '@/lib/pocketbase/client'
 import { comRetry, listarPaginado } from '@/lib/pocketbase/paginate'
-import type { Comentario, Documento, HistoricoFase, Terreno, TerrenoInput } from '@/types/terreno'
+import type {
+  Comentario,
+  DadosProposta,
+  Documento,
+  HistoricoFase,
+  PropostaRegistrada,
+  Terreno,
+  TerrenoInput,
+  TipoDocumento,
+} from '@/types/terreno'
 import {
   FASES,
   MOTIVOS_DESCARTE_QUALIFICACAO,
@@ -666,10 +675,12 @@ export async function listarDocumentos(terrenoId: string): Promise<Documento[]> 
 export async function enviarDocumentos(
   terrenoId: string,
   files: File[],
+  tipo: TipoDocumento = 'outros',
 ): Promise<Documento | null> {
   if (!files.length) return null
   const data = new FormData()
   data.append('terreno', terrenoId)
+  data.append('tipo', tipo)
   files.forEach((file) => data.append('arquivo', file))
   return pb.collection('documentos').create<Documento>(data)
 }
@@ -682,6 +693,7 @@ export async function listarHistorico(terrenoId: string): Promise<HistoricoFase[
   return listarPaginado<HistoricoFase>('historico_fases', {
     filter: pb.filter('terreno = {:terreno}', { terreno: terrenoId }),
     sort: 'created',
+    expand: 'alterado_por',
   })
 }
 
@@ -792,4 +804,38 @@ export function observarHistoricoFases(
         .catch(() => {})
     }
   }
+}
+
+// ---------- Propostas realizadas (histórico de propostas do terreno) ----------
+export async function listarPropostas(terrenoId: string): Promise<PropostaRegistrada[]> {
+  return listarPaginado<PropostaRegistrada>('propostas_terreno', {
+    filter: pb.filter('terreno = {:terreno}', { terreno: terrenoId }),
+    sort: 'numero',
+    expand: 'criado_por',
+  })
+}
+
+export async function registrarProposta(
+  terrenoId: string,
+  dados: DadosProposta,
+): Promise<PropostaRegistrada> {
+  const userId = pb.authStore.record?.id
+  if (!userId) throw new Error('Sessão expirada')
+  return pb.collection('propostas_terreno').create<PropostaRegistrada>({
+    terreno: terrenoId,
+    dados,
+    criado_por: userId,
+  })
+}
+
+export async function excluirProposta(id: string): Promise<void> {
+  await pb.collection('propostas_terreno').delete(id)
+}
+
+/** Baixa o conteúdo de um anexo (usado para ler planilhas de viabilidade) */
+export async function baixarDocumento(documento: Documento, arquivo: string): Promise<ArrayBuffer> {
+  const link = await pb.files.linkAssinado('documentos', documento.id, arquivo)
+  const resp = await fetch(link)
+  if (!resp.ok) throw new Error(`Não foi possível baixar "${arquivo}".`)
+  return resp.arrayBuffer()
 }
