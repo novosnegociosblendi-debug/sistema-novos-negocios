@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type DragEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   AlertCircle,
@@ -45,7 +45,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import PipefyImporter from '@/components/PipefyImporter'
-import { FileSpreadsheet } from 'lucide-react'
+import { FileSpreadsheet, MapPinned } from 'lucide-react'
 import { Label } from '@/components/ui/label'
 import {
   Select,
@@ -641,6 +641,9 @@ export default function Index() {
     }
   }
 
+  // Criar e demarcar no mapa: depois de criar, abre o Blendi Terrenos no modo de demarcação
+  const demarcarAposCriarRef = useRef(false)
+
   const create = async (event: React.FormEvent) => {
     event.preventDefault()
     if (!newForm.condicao_negociacao || newForm.condicao_negociacao.length === 0) {
@@ -679,7 +682,9 @@ export default function Index() {
       setNewForm(emptyForm)
       setNewFormCondicaoError(false)
       setNovosAnexos([])
-      navigate('/', { replace: true })
+      if (demarcarAposCriarRef.current)
+        navigate(`/blendi-terrenos?demarcar=${encodeURIComponent(created.id)}`)
+      else navigate('/', { replace: true })
       if (anexosOk) {
         toast({
           title: 'Terreno adicionado',
@@ -706,6 +711,7 @@ export default function Index() {
       })
     } finally {
       setCreating(false)
+      demarcarAposCriarRef.current = false
     }
   }
 
@@ -1673,6 +1679,28 @@ export default function Index() {
                   )
                 })}
               </div>
+            </div>
+            <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-800">
+                  <MapPinned className="size-4 text-emerald-700" /> Demarcar terreno no mapa
+                </p>
+                <p className="text-xs text-slate-500">
+                  Cria o terreno e abre o Blendi Terrenos para você desenhar a área. A área fica
+                  vinculada ao card.
+                </p>
+              </div>
+              <Button
+                type="submit"
+                variant="outline"
+                className="shrink-0 border-emerald-600 text-emerald-800 hover:bg-emerald-50"
+                disabled={creating}
+                onClick={() => {
+                  demarcarAposCriarRef.current = true
+                }}
+              >
+                <MapPinned className="mr-1.5 size-4" /> Criar e demarcar no mapa
+              </Button>
             </div>
             <SelecaoAnexosNovoTerreno
               arquivos={novosAnexos}

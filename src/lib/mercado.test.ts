@@ -57,3 +57,11 @@ describe('resumirPorRegiao', () => {
     expect(r[0].m2Medio).toBe(5500)
   })
 })
+
+describe('distanciaKm', () => {
+  it('calcula a distância entre dois pontos', async () => {
+    const { distanciaKm } = await import('./mercado')
+    // 0,01° de latitude ≈ 1,11 km
+    expect(distanciaKm({ lat: -23.3, lng: -51.16 }, { lat: -23.31, lng: -51.16 })).toBeCloseTo(1.11, 1)
+  })
+})

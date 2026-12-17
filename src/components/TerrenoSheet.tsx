@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   AlertTriangle,
   AlignLeft,
@@ -1763,6 +1764,12 @@ export default function TerrenoSheet({ terreno, open, onOpenChange, onUpdated, o
                           value={draft.endereco || ''}
                           onChange={(v) => set('endereco', v)}
                         />
+                        <Link
+                          to={`/blendi-terrenos?demarcar=${encodeURIComponent(draft.id)}`}
+                          className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:underline"
+                        >
+                          <MapPin className="size-3.5" /> Ver ou demarcar no mapa
+                        </Link>
                       </CampoInicial>
                       <CampoInicial icone={<Ruler />} rotulo="* Área Total (m²)" id="fi-area">
                         <EntradaInicial
@@ -2523,8 +2530,10 @@ export default function TerrenoSheet({ terreno, open, onOpenChange, onUpdated, o
                         <Separator />
                       </>
                     )}
-                    <MercadoDaCidade cidade={draft.cidade} />
-                    {draft.cidade && <Separator />}
+                    <MercadoDaCidade
+                      terreno={{ id: draft.id, endereco: draft.endereco, cidade: draft.cidade }}
+                    />
+                    {(draft.cidade || draft.endereco) && <Separator />}
                     <section>
                       <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-800">
                         <MessageSquare className="size-4 text-emerald-600" />

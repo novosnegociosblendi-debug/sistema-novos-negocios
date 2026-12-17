@@ -8,12 +8,14 @@ export const FASES_ATIVAS = [
   'Negócio Fechado',
 ] as const
 
+// Subcolunas de descarte na ordem do funil. O nome "Descarte – Pré-qualificação" é o
+// gravado pela regra automática de desqualificação no banco.
 export const SUBCOLUNAS_DESCARTE = [
+  'Descarte – Pré-qualificação',
   'Descarte Qualificação',
   'Descarte Estudo de Implantação',
   'Descarte em Proposta',
   'Descarte Contrato',
-  'Descarte – Pré-qualificação',
 ] as const
 
 export const FASES_DESCARTE = [

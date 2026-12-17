@@ -166,3 +166,51 @@ export function observarEmpreendimentosMercado(aoMudar: () => void): () => void 
     desinscrever?.()
   }
 }
+
+const cacheLocalTerreno = new Map<string, { lat: number; lng: number; fonte: string } | null>()
+
+/**
+ * Onde o terreno fica no mapa: centro da área demarcada no Blendi Terrenos (se houver);
+ * senão, o endereço do Formulário Inicial localizado pelo OpenStreetMap.
+ */
+export async function localizarTerreno(t: {
+  id: string
+  endereco?: string
+  cidade?: string
+}): Promise<{ lat: number; lng: number; fonte: string } | null> {
+  const chave = `${t.id}|${t.endereco || ''}|${t.cidade || ''}`
+  if (cacheLocalTerreno.has(chave)) return cacheLocalTerreno.get(chave) ?? null
+  let r: { lat: number; lng: number; fonte: string } | null = null
+  try {
+    const geo = await pb
+      .collection('terrenos_geo')
+      .getList<{ centro_lat?: number; centro_lng?: number }>(1, 1, {
+        filter: pb.filter('terreno_id = {:id}', { id: t.id }),
+      })
+    const g = geo.items[0]
+    if (g && g.centro_lat && g.centro_lng)
+      r = { lat: g.centro_lat, lng: g.centro_lng, fonte: 'pela área demarcada no mapa' }
+  } catch {
+    /* segue para o endereço */
+  }
+  if (!r && t.endereco?.trim() && t.cidade?.trim()) {
+    const qs = new URLSearchParams({
+      format: 'json',
+      limit: '1',
+      countrycodes: 'br',
+      q: `${t.endereco}, ${t.cidade}, Paraná, Brasil`,
+    })
+    try {
+      const resp = await fetch(`https://nominatim.openstreetmap.org/search?${qs}`, {
+        headers: { 'Accept-Language': 'pt-BR' },
+      })
+      const d = resp.ok ? ((await resp.json()) as { lat: string; lon: string }[]) : []
+      if (d.length)
+        r = { lat: Number(d[0].lat), lng: Number(d[0].lon), fonte: 'pelo endereço do terreno' }
+    } catch {
+      /* sem localização */
+    }
+  }
+  cacheLocalTerreno.set(chave, r)
+  return r
+}

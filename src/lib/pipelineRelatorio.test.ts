@@ -23,6 +23,7 @@ import {
 import {
   FASES_ATIVAS,
   SUBCOLUNAS_DESCARTE,
+  isFaseDescarte,
   type HistoricoFase,
   type Terreno,
 } from '@/types/terreno'
@@ -862,7 +863,7 @@ describe('pipelineRelatorio helper', () => {
 
   describe('calcularEvolucaoMultiAno', () => {
     const terrenosEvolucao: Terreno[] = [
-      // Entradas 2025: 1 em Jan, 2 em Mar
+      // Entradas 2025: 1 em Jan (+ o fechado de 2026, cadastrado em jan/2025), 2 em Mar
       {
         id: 'ev-1',
         titulo: 'Terreno Jan 2025',
@@ -927,7 +928,8 @@ describe('pipelineRelatorio helper', () => {
 
       const jan = pontos[0]
       expect(jan.mes).toBe('Jan')
-      expect(jan.entradas_2025).toBe(1)
+      // ev-1 (15/01/2025) + ev-fech-2026, que foi cadastrado em 20/01/2025 e fechou em 2026
+      expect(jan.entradas_2025).toBe(2)
       expect(jan.fechados_2025).toBe(0)
       expect(jan.entradas_2026).toBe(1)
       expect(jan.fechados_2026).toBe(1) // ev-fech-2026 criado em jan
@@ -1081,7 +1083,12 @@ describe('pipelineRelatorio helper', () => {
         .flat()
         .some((t) => t.id === 'desc-extra')
       expect(encontrouDescarte).toBe(false)
-      expect(somaAtivos).toBe(mockTerrenos.length)
+      // entram nas 5 etapas só os não descartados que estão numa coluna do funil
+      // (Pré-Qualificação não é degrau do funil geral: ver "identifica a etapa atual")
+      const esperados = mockTerrenos.filter(
+        (t) => !isFaseDescarte(t.fase) && t.fase !== 'Pré-Qualificação',
+      ).length
+      expect(somaAtivos).toBe(esperados)
     })
   })
 

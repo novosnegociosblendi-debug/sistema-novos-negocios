@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useId } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Layers,
   Upload,
@@ -51,11 +51,12 @@ import {
   listarTerrenosGeo,
   criarTerrenoGeo,
   criarLoteTerrenosGeo,
+  atualizarTerrenoGeo,
   excluirTerrenoGeo,
   observarTerrenosGeo,
 } from '@/services/terrenos-geo'
 import { listarTerrenos } from '@/services/terrenos'
-import { listarEmpreendimentosMercado } from '@/services/mercado'
+import { listarEmpreendimentosMercado, localizarTerreno } from '@/services/mercado'
 import { moeda, resumirEmpreendimento } from '@/lib/mercado'
 import type { EmpreendimentoMercado } from '@/types/mercado'
 import {
@@ -71,6 +72,20 @@ declare global {
     L: any
   }
 }
+
+/** Cor padrão das áreas demarcadas (amarelo) e opções para diferenciar áreas */
+export const COR_PADRAO_AREA = '#ffff00'
+const CORES_AREA = [
+  COR_PADRAO_AREA,
+  '#f97316',
+  '#ef4444',
+  '#ec4899',
+  '#8b5cf6',
+  '#3b82f6',
+  '#06b6d4',
+  '#10b981',
+  '#ffffff',
+]
 
 interface BlendiTerrenosMapProps {
   onSelectPipelineTerreno?: (terreno: Terreno) => void
@@ -120,6 +135,10 @@ export default function BlendiTerrenosMap({ onSelectPipelineTerreno }: BlendiTer
   const drawLayerGroupRef = useRef<any>(null)
   const concorrentesGroupRef = useRef<any>(null)
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const demarcarId = params.get('demarcar')
+  const [demarcarIniciado, setDemarcarIniciado] = useState(false)
+  const [salvandoCor, setSalvandoCor] = useState(false)
   const [concorrentes, setConcorrentes] = useState<EmpreendimentoMercado[]>([])
   const [mostrarConcorrentes, setMostrarConcorrentes] = useState<boolean>(true)
 
@@ -145,7 +164,7 @@ export default function BlendiTerrenosMap({ onSelectPipelineTerreno }: BlendiTer
   const [saveModalOpen, setSaveModalOpen] = useState<boolean>(false)
   const [newPolygonName, setNewPolygonName] = useState<string>('')
   const [newPolygonDesc, setNewPolygonDesc] = useState<string>('')
-  const [newPolygonColor, setNewPolygonColor] = useState<string>('#10b981')
+  const [newPolygonColor, setNewPolygonColor] = useState<string>(COR_PADRAO_AREA)
   const [associatedPipelineId, setAssociatedPipelineId] = useState<string>('')
   const [savingDraw, setSavingDraw] = useState<boolean>(false)
 
@@ -264,6 +283,86 @@ export default function BlendiTerrenosMap({ onSelectPipelineTerreno }: BlendiTer
     }
   }, [])
 
+  // Vindo do cadastro/card do terreno (?demarcar=<id>): mostra a área já demarcada
+  // ou abre o modo de demarcação centralizado no endereço do terreno
+  useEffect(() => {
+    if (!demarcarId || demarcarIniciado || loading || !mapInstanceRef.current) return
+    setDemarcarIniciado(true)
+    const existente = polygons.find((pg) => pg.terreno_id === demarcarId)
+    if (existente) {
+      setSelectedPolygon(existente)
+      zoomToPolygon(existente)
+      toast({ title: 'Este terreno já tem área demarcada', description: existente.nome })
+      return
+    }
+    const t = pipelineTerrenos.find((x) => x.id === demarcarId)
+    startDrawing()
+    if (t) {
+      localizarTerreno({ id: t.id, endereco: t.endereco, cidade: t.cidade }).then((loc) => {
+        if (loc && mapInstanceRef.current) mapInstanceRef.current.setView([loc.lat, loc.lng], 17)
+      })
+      toast({
+        title: `Demarque a área de "${t.titulo}"`,
+        description:
+          'Clique nos cantos do terreno no mapa. Se ele já estiver demarcado, clique na área e use "Usar esta área".',
+      })
+    }
+  }, [demarcarId, demarcarIniciado, loading, polygons, pipelineTerrenos]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Terreno novo sendo demarcado (veio do cadastro / card) e ainda sem área própria
+  const terrenoDemarcando = demarcarId
+    ? pipelineTerrenos.find((t) => t.id === demarcarId)
+    : undefined
+  const demarcandoSemArea =
+    Boolean(terrenoDemarcando) && !polygons.some((pg) => pg.terreno_id === demarcarId)
+  const [copiandoArea, setCopiandoArea] = useState(false)
+
+  /** "Usar esta área": copia o desenho de uma área existente para o terreno novo */
+  const usarAreaExistente = async (origem: GeoPolygonItem) => {
+    if (!terrenoDemarcando) return
+    setCopiandoArea(true)
+    try {
+      const copia = await criarTerrenoGeo({
+        nome: terrenoDemarcando.titulo || origem.nome,
+        descricao: `Mesma área de "${origem.nome}" (copiada em ${new Date().toLocaleDateString('pt-BR')})`,
+        tipo: 'manual',
+        area_m2: origem.area_m2,
+        perimetro_m: origem.perimetro_m,
+        cor: COR_PADRAO_AREA,
+        centro_lat: origem.centro_lat,
+        centro_lng: origem.centro_lng,
+        geojson: origem.geojson,
+        terreno_id: terrenoDemarcando.id,
+        arquivo_origem: `Cópia de ${origem.nome}`,
+      })
+      setPolygons((lista) => [copia, ...lista])
+      cancelDrawing()
+      setSelectedPolygon(copia)
+      toast({
+        title: 'Área vinculada ao terreno',
+        description: `"${terrenoDemarcando.titulo}" agora usa o mesmo desenho de "${origem.nome}". A área antiga continua como estava.`,
+      })
+    } catch (err: any) {
+      toast({ title: 'Erro ao usar a área', description: err?.message, variant: 'destructive' })
+    } finally {
+      setCopiandoArea(false)
+    }
+  }
+
+  const trocarCorArea = async (cor: string) => {
+    if (!selectedPolygon) return
+    setSalvandoCor(true)
+    try {
+      const atualizado = await atualizarTerrenoGeo(selectedPolygon.id, { cor })
+      setPolygons((lista) => lista.map((pg) => (pg.id === atualizado.id ? { ...pg, cor } : pg)))
+      setSelectedPolygon({ ...selectedPolygon, cor })
+    } catch (err: any) {
+      toast({ title: 'Erro ao trocar a cor', description: err?.message, variant: 'destructive' })
+    } finally {
+      setSalvandoCor(false)
+    }
+  }
+
   // Pins dos empreendimentos concorrentes (Inteligência de Mercado): ícone de prédio,
   // resumo ao passar o mouse e, no clique, atalho para abrir o cadastro
   useEffect(() => {
@@ -381,7 +480,7 @@ export default function BlendiTerrenosMap({ onSelectPipelineTerreno }: BlendiTer
 
     polygons.forEach((item) => {
       try {
-        const color = item.cor || '#10b981'
+        const color = item.cor || COR_PADRAO_AREA
         let geoData = item.geojson
 
         // Create Leaflet GeoJSON layer
@@ -582,14 +681,14 @@ export default function BlendiTerrenosMap({ onSelectPipelineTerreno }: BlendiTer
     setDrawArea(area)
     setDrawPerimeter(perim)
 
-    // Pre-fill modal
-    const defaultName = `Nova Área Demarcada #${polygons.length + 1}`
-    setNewPolygonName(defaultName)
+    // Pre-fill modal (vindo do cadastro do terreno: já vem com nome e vínculo)
+    const vinculado = demarcarId ? pipelineTerrenos.find((t) => t.id === demarcarId) : undefined
+    setNewPolygonName(vinculado?.titulo || `Nova Área Demarcada #${polygons.length + 1}`)
     setNewPolygonDesc(
       `Área demarcada manualmente via satélite em ${new Date().toLocaleDateString('pt-BR')}`,
     )
-    setNewPolygonColor('#10b981')
-    setAssociatedPipelineId('')
+    setNewPolygonColor(COR_PADRAO_AREA)
+    setAssociatedPipelineId(vinculado?.id || '')
     setSaveModalOpen(true)
   }
 
@@ -703,7 +802,7 @@ export default function BlendiTerrenosMap({ onSelectPipelineTerreno }: BlendiTer
           tipo: 'kmz' as const,
           area_m2: p.areaM2,
           perimetro_m: p.perimeterM,
-          cor: p.color || '#10b981',
+          cor: COR_PADRAO_AREA,
           centro_lat: p.center.lat,
           centro_lng: p.center.lng,
           geojson: geojsonFeature,
@@ -1102,7 +1201,7 @@ export default function BlendiTerrenosMap({ onSelectPipelineTerreno }: BlendiTer
                       <div className="flex items-center gap-2 min-w-0">
                         <span
                           className="size-3 rounded-full shrink-0 shadow-sm"
-                          style={{ backgroundColor: poly.cor || '#10b981' }}
+                          style={{ backgroundColor: poly.cor || COR_PADRAO_AREA }}
                         />
                         <h4 className="text-xs font-bold truncate text-white">{poly.nome}</h4>
                       </div>
@@ -1176,7 +1275,7 @@ export default function BlendiTerrenosMap({ onSelectPipelineTerreno }: BlendiTer
             <div className="flex items-center gap-2.5">
               <div
                 className="size-4 rounded-full ring-2 ring-white/30 shrink-0"
-                style={{ backgroundColor: selectedPolygon.cor || '#10b981' }}
+                style={{ backgroundColor: selectedPolygon.cor || COR_PADRAO_AREA }}
               />
               <div>
                 <h3 className="text-sm font-bold text-white leading-tight">
@@ -1220,6 +1319,48 @@ export default function BlendiTerrenosMap({ onSelectPipelineTerreno }: BlendiTer
               {selectedPolygon.descricao}
             </div>
           )}
+
+          {demarcandoSemArea && selectedPolygon.terreno_id !== demarcarId && (
+            <div className="mt-3 rounded-xl border border-yellow-300/40 bg-yellow-300/10 p-2.5">
+              <p className="text-[11px] text-yellow-100">
+                Esta área já está demarcada. Se for o mesmo terreno, use o desenho dela sem
+                redesenhar.
+              </p>
+              <Button
+                size="sm"
+                disabled={copiandoArea}
+                onClick={() => usarAreaExistente(selectedPolygon)}
+                className="mt-2 h-8 w-full bg-yellow-300 text-xs font-bold text-slate-900 hover:bg-yellow-200"
+              >
+                {copiandoArea
+                  ? 'Vinculando…'
+                  : `Usar esta área para "${terrenoDemarcando?.titulo || 'este terreno'}"`}
+              </Button>
+            </div>
+          )}
+
+          <div className="mt-3">
+            <span className="text-[10px] uppercase font-semibold text-slate-400">
+              Cor da demarcação {salvandoCor && '· salvando…'}
+            </span>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+              {CORES_AREA.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  aria-label={`Usar a cor ${c}`}
+                  disabled={salvandoCor}
+                  onClick={() => trocarCorArea(c)}
+                  className={`size-5 rounded-full border-2 transition-transform ${
+                    (selectedPolygon.cor || COR_PADRAO_AREA).toLowerCase() === c
+                      ? 'scale-125 border-white'
+                      : 'border-transparent opacity-70 hover:opacity-100'
+                  }`}
+                  style={{ backgroundColor: c }}
+                />
+              ))}
+            </div>
+          </div>
 
           <div className="mt-3 flex items-center justify-between gap-2 pt-2 border-t border-white/10">
             <Button
@@ -1297,21 +1438,19 @@ export default function BlendiTerrenosMap({ onSelectPipelineTerreno }: BlendiTer
                 Cor de Destaque no Satélite
               </label>
               <div className="flex items-center gap-2">
-                {['#10b981', '#06b6d4', '#f59e0b', '#8b5cf6', '#ec4899', '#3b82f6', '#f97316'].map(
-                  (c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => setNewPolygonColor(c)}
-                      className={`size-6 rounded-full border-2 transition-transform ${
-                        newPolygonColor === c
-                          ? 'scale-125 border-white'
-                          : 'border-transparent opacity-70 hover:opacity-100'
-                      }`}
-                      style={{ backgroundColor: c }}
-                    />
-                  ),
-                )}
+                {CORES_AREA.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setNewPolygonColor(c)}
+                    className={`size-6 rounded-full border-2 transition-transform ${
+                      newPolygonColor === c
+                        ? 'scale-125 border-white'
+                        : 'border-transparent opacity-70 hover:opacity-100'
+                    }`}
+                    style={{ backgroundColor: c }}
+                  />
+                ))}
               </div>
             </div>
 

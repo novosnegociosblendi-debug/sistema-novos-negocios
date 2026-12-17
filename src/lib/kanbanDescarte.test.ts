@@ -15,7 +15,7 @@ function matchPhaseCardsHelper(phase: string, items: Terreno[]): Terreno[] {
       const origem = (item.fase_origem_descarte || '').trim().toLowerCase()
       const itemFase = (item.fase || '').trim().toLowerCase()
 
-      if (phase === 'Descarte Pré-Qualificação') {
+      if (phase === 'Descarte Pré-Qualificação' || phase === 'Descarte – Pré-qualificação') {
         return (
           origem.includes('pré') ||
           origem.includes('pre') ||
@@ -81,11 +81,11 @@ function matchPhaseCardsHelper(phase: string, items: Terreno[]): Terreno[] {
 describe('Kanban Subcolunas de Descarte', () => {
   it('contém exatamente as 5 subcolunas na ordem do funil', () => {
     expect(SUBCOLUNAS_DESCARTE).toEqual([
-      'Descarte Pré-Qualificação',
+      'Descarte – Pré-qualificação',
       'Descarte Qualificação',
+      'Descarte Estudo de Implantação',
       'Descarte em Proposta',
       'Descarte Contrato',
-      'Descarte Estudo de Implantação',
     ])
   })
 
