@@ -329,7 +329,7 @@ function AnexosPorTipo({
             )}
           </div>
         ))}
-        <label className="inline-flex cursor-pointer items-center gap-1.5 text-sm text-emerald-700/80 underline decoration-dotted hover:text-emerald-800">
+        <label className="relative inline-flex cursor-pointer items-center gap-1.5 text-sm text-emerald-700/80 underline decoration-dotted hover:text-emerald-800">
           {enviando && <Loader2 className="size-3.5 animate-spin" />}
           {enviando ? 'Enviando…' : textoAdicionar}
           <input
@@ -1491,7 +1491,7 @@ export default function TerrenoSheet({ terreno, open, onOpenChange, onUpdated, o
     <>
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent
-          className="w-full max-w-none overflow-hidden p-0 sm:max-w-[96vw] xl:max-w-[1480px]"
+          className="w-full max-w-none overflow-hidden p-0 [overflow:clip] sm:max-w-[96vw] xl:max-w-[1480px]"
           side="right"
         >
           <SheetHeader className="sr-only">
@@ -1677,7 +1677,7 @@ export default function TerrenoSheet({ terreno, open, onOpenChange, onUpdated, o
             )}
 
             {/* Telas largas: cada coluna tem a própria barra de rolagem. Celular/tablet: rolagem única. */}
-            <div className="min-h-0 flex-1 overflow-y-auto xl:overflow-hidden">
+            <div className="min-h-0 flex-1 overflow-y-auto xl:overflow-hidden xl:[overflow:clip]">
               <div className="grid min-h-full items-stretch xl:h-full xl:grid-cols-[36%_42%_22%]">
                 {/* COLUNA 1: FORMULÁRIO INICIAL — fixo em todas as fases */}
                 <div className="scrollbar-filtro border-r bg-white xl:min-h-0 xl:overflow-y-auto">

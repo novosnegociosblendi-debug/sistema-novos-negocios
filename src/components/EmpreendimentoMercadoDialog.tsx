@@ -617,7 +617,7 @@ export default function EmpreendimentoMercadoDialog({
                 />
               </Campo>
             </div>
-            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-emerald-300 bg-emerald-50/50 p-3">
+            <div className="relative flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-emerald-300 bg-emerald-50/50 p-3">
               <label
                 htmlFor="m-importar-tabela"
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#0a6821] px-3 py-1.5 text-sm font-medium text-white hover:bg-[#08561b]"

@@ -22,6 +22,8 @@ import {
 } from '@/lib/pipelineRelatorio'
 import {
   FILTRO_RELATORIO_VAZIO,
+  ORIGENS_FILTRO,
+  type OrigemFiltro,
   filtrarTerrenosRelatorio,
   temFiltroRelatorio,
   type FiltroRelatorio,
@@ -61,6 +63,7 @@ export function FunilTerrenosHorizontal({
   const atualizar = (parcial: Partial<FiltroRelatorio>) => onFiltroChange({ ...filtro, ...parcial })
   const setFiltroCidade = (cidade: string) => atualizar({ cidade })
   const setBuscaCorretor = (corretor: string) => atualizar({ corretor })
+  const setOrigem = (origem: OrigemFiltro) => atualizar({ origem })
   const setAnosSelecionados = (anos: string[]) => atualizar({ anos })
   const setMesesSelecionados = (meses: string[]) => atualizar({ meses })
   const setEtapasSelecionadas = (etapas: EtapaFunilHorizontalKey[]) => atualizar({ etapas })
@@ -183,7 +186,7 @@ export function FunilTerrenosHorizontal({
         <p className="text-xs sm:text-sm text-[#4b5b4e]">
           {resultado.totalCadastrados.toLocaleString('pt-BR')} terrenos cadastrados entre{' '}
           {resultado.periodoMinimoStr} e {resultado.periodoMaximoStr}, divididos por etapa, cidade,
-          corretor e mês de cadastro.
+          corretor, origem do lead e mês de cadastro.
         </p>
       </div>
 
@@ -230,6 +233,32 @@ export function FunilTerrenosHorizontal({
               </button>
             )}
           </div>
+        </div>
+
+        {/* Origem do lead */}
+        <div className="space-y-1 min-w-[170px] flex-1 sm:flex-initial">
+          <label className="text-[11px] font-medium text-[#5f6f62]">Origem do lead</label>
+          <Select
+            value={filtro.origem ?? 'all'}
+            onValueChange={(v) => setOrigem(v as OrigemFiltro)}
+          >
+            <SelectTrigger
+              aria-label="Origem do lead"
+              className="h-9 bg-white border-[#d2dbd3] text-xs font-medium text-slate-800 shadow-2xs focus:ring-[#1d5c38]"
+            >
+              <SelectValue placeholder="Todas as origens" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all" className="text-xs">
+                Todas as origens
+              </SelectItem>
+              {ORIGENS_FILTRO.map((o) => (
+                <SelectItem key={o} value={o} className="text-xs">
+                  {o}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         {/* Etapa do funil (Multi-select) */}

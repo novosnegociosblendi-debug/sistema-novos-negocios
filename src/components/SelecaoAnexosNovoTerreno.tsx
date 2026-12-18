@@ -75,7 +75,7 @@ export default function SelecaoAnexosNovoTerreno({
 
       <label
         className={cn(
-          'flex cursor-pointer flex-col items-center rounded-xl border-2 border-dashed bg-white px-4 py-5 text-center transition-colors',
+          'relative flex cursor-pointer flex-col items-center rounded-xl border-2 border-dashed bg-white px-4 py-5 text-center transition-colors',
           disabled
             ? 'cursor-not-allowed border-slate-200 opacity-60'
             : 'border-slate-300 hover:border-[#5DB334] hover:bg-[#F2F9ED]/60',
