@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   AlertTriangle,
   AlignLeft,
@@ -89,6 +89,7 @@ import {
 import {
   adicionarComentario,
   atualizarTerreno,
+  baixarDocumento,
   descartarOportunidade,
   enviarDocumentos,
   excluirTerreno,
@@ -97,6 +98,8 @@ import {
   listarHistorico,
   urlDocumento,
 } from '@/services/terrenos'
+import { importarKmzDoTerreno } from '@/services/terrenos-geo'
+import { ToastAction } from '@/components/ui/toast'
 import {
   CONDICOES_NEGOCIACAO,
   FASES_ATIVAS,
@@ -271,8 +274,13 @@ function AnexosPorTipo({
   onEnviar,
   onExcluir,
   textoAdicionar = 'Clique aqui para adicionar',
+  onLevarAoMapa,
+  levandoAoMapa,
 }: {
   rotulo: string
+  /** KMZ/KML: botão para criar a área no Blendi Terrenos a partir do arquivo */
+  onLevarAoMapa?: (doc: Documento, arquivo: string) => void
+  levandoAoMapa?: string | null
   textoAdicionar?: string
   aceita?: string
   documentos: Documento[]
@@ -307,6 +315,23 @@ function AnexosPorTipo({
             >
               {arquivo}
             </a>
+            {onLevarAoMapa && /\.(kmz|kml)$/i.test(arquivo) && (
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[11px] font-medium text-emerald-700 hover:bg-emerald-50"
+                onClick={() => onLevarAoMapa(doc, arquivo)}
+                disabled={levandoAoMapa === arquivo}
+                aria-label={`Levar ${arquivo} ao Blendi Terrenos`}
+                title="Criar a área no Blendi Terrenos a partir deste arquivo"
+              >
+                {levandoAoMapa === arquivo ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <MapPin className="size-3.5" />
+                )}
+                Levar ao mapa
+              </button>
+            )}
             <a
               href={urlDocumento(doc, arquivo)}
               target="_blank"
@@ -950,6 +975,7 @@ function ListaCheckbox({
 
 export default function TerrenoSheet({ terreno, open, onOpenChange, onUpdated, onDeleted }: Props) {
   const { toast } = useToast()
+  const navigate = useNavigate()
   const [draft, setDraft] = useState<Terreno | null>(terreno)
   const [saving, setSaving] = useState(false)
   const [comments, setComments] = useState<Comentario[]>([])
@@ -1457,13 +1483,69 @@ export default function TerrenoSheet({ terreno, open, onOpenChange, onUpdated, o
     }
   }
 
+  // KMZ/KML do card → área no Blendi Terrenos, vinculada a este terreno
+  const [levandoAoMapa, setLevandoAoMapa] = useState<string | null>(null)
+  const levarAoMapa = async (arquivos: File[]) => {
+    if (!draft) return
+    for (const arquivo of arquivos.filter((a) => /\.(kmz|kml)$/i.test(a.name))) {
+      setLevandoAoMapa(arquivo.name)
+      try {
+        const r = await importarKmzDoTerreno(arquivo, { id: draft.id, titulo: draft.titulo })
+        toast({
+          title: r.jaExistia
+            ? 'Este arquivo já está no Blendi Terrenos'
+            : r.criadas > 1
+              ? `${r.criadas} áreas criadas no Blendi Terrenos`
+              : 'Área criada no Blendi Terrenos',
+          description: r.jaExistia
+            ? `"${arquivo.name}" já foi levado ao mapa para este terreno.`
+            : `A demarcação de "${arquivo.name}" foi salva no mapa, vinculada a este card.`,
+          action: (
+            <ToastAction
+              altText="Ver no mapa"
+              onClick={() => navigate(`/blendi-terrenos?demarcar=${encodeURIComponent(draft.id)}`)}
+            >
+              Ver no mapa
+            </ToastAction>
+          ),
+        })
+      } catch (err) {
+        toast({
+          variant: 'destructive',
+          title: 'O arquivo foi anexado, mas não virou área no mapa',
+          description: err instanceof Error ? err.message : 'Não foi possível ler o KMZ/KML.',
+        })
+      } finally {
+        setLevandoAoMapa(null)
+      }
+    }
+  }
+  const levarArquivoAnexadoAoMapa = async (doc: Documento, nome: string) => {
+    setLevandoAoMapa(nome)
+    try {
+      const dados = await baixarDocumento(doc, nome)
+      await levarAoMapa([new File([dados], nome)])
+    } catch (err) {
+      setLevandoAoMapa(null)
+      toast({
+        variant: 'destructive',
+        title: 'Não foi possível abrir o arquivo',
+        description: err instanceof Error ? err.message : undefined,
+      })
+    }
+  }
+
   const upload = async (files: FileList | null, tipo: TipoDocumento = 'outros') => {
     if (!draft || !files?.length) return
+    // copia já: o campo de arquivo é limpo logo depois e a FileList esvazia
+    const lista = Array.from(files)
     setUploading(tipo)
     try {
-      const item = await enviarDocumentos(draft.id, Array.from(files), tipo)
+      const item = await enviarDocumentos(draft.id, lista, tipo)
       if (item) setDocuments((current) => [item, ...current])
       toast({ title: 'Arquivos anexados com sucesso' })
+      // KMZ/KML anexado → vira área no Blendi Terrenos, vinculada ao card
+      if (lista.some((a) => /\.(kmz|kml)$/i.test(a.name))) await levarAoMapa(lista)
     } catch {
       toast({
         variant: 'destructive',
@@ -1836,6 +1918,8 @@ export default function TerrenoSheet({ terreno, open, onOpenChange, onUpdated, o
                           excluindo={deletingAnexo}
                           onEnviar={(files) => upload(files, tipoAnexo.tipo)}
                           onExcluir={(id) => setConfirmExcluirId(id)}
+                          onLevarAoMapa={levarArquivoAnexadoAoMapa}
+                          levandoAoMapa={levandoAoMapa}
                         />
                       ))}
                       {documents.some((d) => (d.tipo || 'outros') === 'outros') && (
@@ -1847,6 +1931,8 @@ export default function TerrenoSheet({ terreno, open, onOpenChange, onUpdated, o
                           excluindo={deletingAnexo}
                           onEnviar={(files) => upload(files, 'outros')}
                           onExcluir={(id) => setConfirmExcluirId(id)}
+                          onLevarAoMapa={levarArquivoAnexadoAoMapa}
+                          levandoAoMapa={levandoAoMapa}
                         />
                       )}
                     </div>

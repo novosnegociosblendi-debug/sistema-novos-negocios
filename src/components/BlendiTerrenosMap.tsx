@@ -58,6 +58,7 @@ import {
 import { listarTerrenos } from '@/services/terrenos'
 import { listarEmpreendimentosMercado, localizarTerreno } from '@/services/mercado'
 import { moeda, resumirEmpreendimento } from '@/lib/mercado'
+import { BuscaLugarMapa } from '@/components/BuscaLugarMapa'
 import type { EmpreendimentoMercado } from '@/types/mercado'
 import {
   parseKmzOrKmlFile,
@@ -903,7 +904,7 @@ export default function BlendiTerrenosMap({ onSelectPipelineTerreno }: BlendiTer
       <div ref={mapContainerRef} className="absolute inset-0 z-0 h-full w-full bg-slate-950" />
 
       {/* TOP HEADER CONTROLS BAR (Floating Google Earth Style) */}
-      <div className="absolute left-4 right-4 top-4 z-20 flex flex-wrap items-center justify-between gap-3 pointer-events-none">
+      <div className="absolute left-4 right-4 top-4 z-20 flex flex-wrap lg:flex-nowrap items-center justify-between gap-3 pointer-events-none">
         {/* Left Section: Brand & Quick Actions */}
         <div className="flex items-center gap-2 pointer-events-auto bg-slate-900/90 backdrop-blur-md p-1.5 rounded-xl border border-white/10 shadow-2xl">
           <div className="flex items-center gap-2 px-3 py-1 bg-emerald-500/20 text-emerald-300 rounded-lg border border-emerald-500/30">
@@ -1011,6 +1012,11 @@ export default function BlendiTerrenosMap({ onSelectPipelineTerreno }: BlendiTer
               </Button>
             </div>
           )}
+        </div>
+
+        {/* Busca de ruas, endereços, cidades e CEP */}
+        <div className="order-last flex w-full justify-center lg:order-none lg:w-auto lg:min-w-0 lg:flex-1">
+          <BuscaLugarMapa mapa={() => mapInstanceRef.current} />
         </div>
 
         {/* Right Section: Basemap Selector, Sidebar Toggle, Stats */}
@@ -1319,6 +1325,34 @@ export default function BlendiTerrenosMap({ onSelectPipelineTerreno }: BlendiTer
               {selectedPolygon.descricao}
             </div>
           )}
+
+          {(() => {
+            const card = selectedPolygon.terreno_id
+              ? pipelineTerrenos.find((t) => t.id === selectedPolygon.terreno_id)
+              : undefined
+            if (!card) return null
+            return (
+              <div className="mt-3 rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-2.5">
+                <p className="text-[10px] font-semibold uppercase text-emerald-300">
+                  Terreno vinculado
+                </p>
+                <p className="mt-0.5 truncate text-sm font-semibold text-white" title={card.titulo}>
+                  {card.titulo}
+                </p>
+                <p className="text-[11px] text-slate-300">
+                  {[card.cidade, card.fase].filter(Boolean).join(' · ')}
+                </p>
+                <Button
+                  size="sm"
+                  onClick={() => onSelectPipelineTerreno?.(card)}
+                  disabled={!onSelectPipelineTerreno}
+                  className="mt-2 h-8 w-full bg-emerald-500 text-xs font-bold text-white hover:bg-emerald-400"
+                >
+                  Abrir card do terreno
+                </Button>
+              </div>
+            )
+          })()}
 
           {demarcandoSemArea && selectedPolygon.terreno_id !== demarcarId && (
             <div className="mt-3 rounded-xl border border-yellow-300/40 bg-yellow-300/10 p-2.5">

@@ -214,3 +214,94 @@ export async function localizarTerreno(t: {
   cacheLocalTerreno.set(chave, r)
   return r
 }
+
+export interface LugarEncontrado {
+  lat: number
+  lng: number
+  titulo: string
+  detalhe: string
+  zoom: number
+  /** Retângulo do lugar [sul, norte, oeste, leste], quando o serviço informa */
+  limites?: [number, number, number, number]
+}
+
+/**
+ * Busca livre de endereço, rua, bairro, cidade ou CEP pelo OpenStreetMap (Nominatim),
+ * como a caixa de busca dos mapas comuns. Coordenadas coladas ("-23.31, -51.16") vão direto.
+ * Dá preferência à região que está na tela (viewbox), sem se limitar a ela.
+ * Pela política de uso do Nominatim, chamar só ao confirmar a busca (não a cada tecla).
+ */
+export async function buscarLugares(
+  texto: string,
+  regiao?: { sul: number; oeste: number; norte: number; leste: number },
+): Promise<LugarEncontrado[]> {
+  const q = texto.trim()
+  if (!q) return []
+  const coord = q.match(/^\s*(-?\d{1,2}(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:[.,]\d+)?)\s*$/)
+  if (coord) {
+    const lat = Number(coord[1].replace(',', '.'))
+    const lng = Number(coord[2].replace(',', '.'))
+    if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180)
+      return [{ lat, lng, titulo: 'Coordenadas', detalhe: `${lat}, ${lng}`, zoom: 18 }]
+  }
+  const cep = q.replace(/\D/g, '')
+  const soCep = /^\d{5}-?\d{3}$/.test(q)
+  const params: Record<string, string> = {
+    format: 'jsonv2',
+    limit: '6',
+    countrycodes: 'br',
+    addressdetails: '1',
+    ...(soCep ? { postalcode: `${cep.slice(0, 5)}-${cep.slice(5)}` } : { q }),
+  }
+  if (regiao)
+    params.viewbox = [regiao.oeste, regiao.norte, regiao.leste, regiao.sul]
+      .map((n) => n.toFixed(4))
+      .join(',')
+  const resp = await fetch(
+    `https://nominatim.openstreetmap.org/search?${new URLSearchParams(params)}`,
+    { headers: { 'Accept-Language': 'pt-BR' } },
+  )
+  if (!resp.ok) throw new Error('Serviço de mapas indisponível no momento.')
+  const dados = (await resp.json()) as {
+    lat: string
+    lon: string
+    name?: string
+    display_name: string
+    addresstype?: string
+    boundingbox?: string[]
+    address?: Record<string, string>
+  }[]
+  const zoomPorTipo: Record<string, number> = {
+    state: 8,
+    municipality: 12,
+    city: 13,
+    town: 14,
+    village: 15,
+    suburb: 15,
+    neighbourhood: 16,
+    quarter: 16,
+    road: 17,
+    postcode: 16,
+  }
+  return dados.map((d) => {
+    const a = d.address || {}
+    const cidade = a.city || a.town || a.village || a.municipality || ''
+    const rua = [a.road, a.house_number].filter(Boolean).join(', ')
+    const titulo = d.name || rua || d.display_name.split(',')[0]
+    const detalhe = [rua && rua !== titulo ? rua : '', a.suburb, cidade, a.state]
+      .filter(Boolean)
+      .join(' · ')
+    const bb = d.boundingbox?.map(Number)
+    return {
+      lat: Number(d.lat),
+      lng: Number(d.lon),
+      titulo,
+      detalhe: detalhe || d.display_name,
+      zoom: zoomPorTipo[d.addresstype || ''] ?? 18,
+      limites:
+        bb && bb.length === 4 && bb.every(Number.isFinite)
+          ? (bb as [number, number, number, number])
+          : undefined,
+    }
+  })
+}
